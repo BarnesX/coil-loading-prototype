@@ -590,6 +590,53 @@
         .col-page { min-width: 80px; text-align: center; }
         .col-checkbox { min-width: 40px; text-align: center; }
 
+
+        /* ===== 计划状态标签 ===== */
+        .status-tag.pending { background-color: #FFF7E6; color: #D79A2B; border: 1px solid #F7DFB0; }
+        .status-tag.loading { background-color: #E6F0FF; color: #4080FF; border: 1px solid #C9DEFF; }
+        .status-tag.done    { background-color: #F0F9EB; color: #67C23A; border: 1px solid #D8ECC4; }
+
+        /* ===== 当前待上料计划：整行特殊展示 ===== */
+        .plan-row { transition: background-color .15s; }
+        .plan-row.is-active { background-color: #FFF9EE !important; }
+        .plan-row.is-active td {
+            border-top: 1px solid #F3D9A4;
+            border-bottom: 1px solid #F3D9A4;
+        }
+        .plan-row.is-active td:first-child { box-shadow: inset 3px 0 0 #E8A33D; }
+        .plan-row.is-active .status-tag.pending {
+            background-color: #E8A33D; color: #fff; border-color: #E8A33D; font-weight: 500;
+        }
+        .plan-row.is-active .plan-filter-link { color: #E8A33D; font-weight: 500; }
+        .plan-row.is-active .plan-filter-link::after { content: " · 当前"; }
+
+        /* ===== 当前计划上下文条 ===== */
+        .plan-context {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+            margin: 0 0 12px; padding: 9px 14px;
+            border-radius: 6px; font-size: 13px;
+            background-color: #FFF9EE; border: 1px solid #F3D9A4; color: #8A6524;
+        }
+        .plan-context.is-empty {
+            background-color: #F5F7FA; border-color: #E4E7ED; color: #909399;
+        }
+        .plan-context .pc-label {
+            font-weight: 500; color: #B57A22; white-space: nowrap;
+        }
+        .plan-context.is-empty .pc-label { color: #909399; }
+        .plan-context .pc-body {
+            flex: 1 1 auto;
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        }
+        .plan-context .pc-sep { color: #D9C3A0; }
+        .plan-context .pc-item { white-space: nowrap; }
+        .plan-context .pc-item b { color: #6B4A12; font-weight: 600; }
+        .plan-context .pc-warn {
+            margin-left: auto; color: #E8A33D; font-weight: 500; white-space: nowrap;
+        }
+
+        /* ===== 铸管产出 ===== */
+        .output-empty { padding: 32px 0; text-align: center; color: #909399; font-size: 13px; }
     </style>
 </head>
 <body>
@@ -653,11 +700,12 @@
                             <th class="col-width text-right">焊管直径</th>
                             <th class="col-width text-right">焊管长度</th>
                             <th class="col-blocks text-right">支数</th>
+                            <th class="col-status text-left">计划状态</th>
                             <th class="col-action text-center">操作</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr class="plan-row" data-thickness="11.5" data-steel="Q235B" data-plan="20ZK202612160001" data-batch="2612Y01312">
+                        <tr class="plan-row" data-thickness="11.5" data-steel="Q235B" data-plan="20ZK202612160001" data-batch="2612Y01312" data-machine="螺旋焊820-1#机组" data-diameter="Φ1010" data-length="12000" data-count="7" data-status="pending">
                             <td class="text-center">1</td>
                             <td class="text-left">螺旋焊820-1#机组</td>
                             <td class="text-left">20ZK202612160001</td>
@@ -667,10 +715,10 @@
                             <td class="text-right">Φ1010</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-left"><span class="status-tag pending">待上料</span></td>
                             <td class="text-center"><span class="table-action-link plan-filter-link">筛选</span></td>
                         </tr>
-                        <!-- 新增计划2：螺旋焊1420机组 -->
-                        <tr class="plan-row" data-thickness="14" data-steel="Q345B" data-plan="20ZK202612160002" data-batch="2612Y01313">
+                        <tr class="plan-row" data-thickness="14.0" data-steel="Q345B" data-plan="20ZK202612160002" data-batch="2612Y01313" data-machine="螺旋焊1420机组" data-diameter="Φ1420" data-length="12000" data-count="7" data-status="pending">
                             <td class="text-center">2</td>
                             <td class="text-left">螺旋焊1420机组</td>
                             <td class="text-left">20ZK202612160002</td>
@@ -680,10 +728,10 @@
                             <td class="text-right">Φ1420</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-left"><span class="status-tag pending">待上料</span></td>
                             <td class="text-center"><span class="table-action-link plan-filter-link">筛选</span></td>
                         </tr>
-                        <!-- 新增计划3：螺旋焊1020机组 -->
-                        <tr class="plan-row" data-thickness="10.0" data-steel="Q235B" data-plan="20ZK202612160003" data-batch="2612Y01314">
+                        <tr class="plan-row" data-thickness="10.0" data-steel="Q235B" data-plan="20ZK202612160003" data-batch="2612Y01314" data-machine="螺旋焊1020机组" data-diameter="Φ1020" data-length="12000" data-count="7" data-status="loading">
                             <td class="text-center">3</td>
                             <td class="text-left">螺旋焊1020机组</td>
                             <td class="text-left">20ZK202612160003</td>
@@ -693,10 +741,10 @@
                             <td class="text-right">Φ1020</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-left"><span class="status-tag loading">上料中</span></td>
                             <td class="text-center"><span class="table-action-link plan-filter-link">筛选</span></td>
                         </tr>
-                        <!-- 新增计划4：螺旋焊630-1#机组 -->
-                        <tr class="plan-row" data-thickness="6.0" data-steel="Q235B" data-plan="20ZK202612160004" data-batch="2612Y01315">
+                        <tr class="plan-row" data-thickness="6.0" data-steel="Q235B" data-plan="20ZK202612160004" data-batch="2612Y01315" data-machine="螺旋焊630-1#机组" data-diameter="Φ630" data-length="12000" data-count="7" data-status="done">
                             <td class="text-center">4</td>
                             <td class="text-left">螺旋焊630-1#机组</td>
                             <td class="text-left">20ZK202612160004</td>
@@ -706,6 +754,7 @@
                             <td class="text-right">Φ630</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-left"><span class="status-tag done">已完成</span></td>
                             <td class="text-center"><span class="table-action-link plan-filter-link">筛选</span></td>
                         </tr>
                     </tbody>
@@ -717,13 +766,19 @@
         <section class="module-card">
             <div class="module-header">
                 <div class="header-left">
-                    <span class="module-title">库存列表</span>
+                    <span class="module-title">上料材料</span>
                     <button class="btn btn-primary" id="batchLoadBtn" style="margin-left: 16px;">批量上料</button>
                 </div>
                 <div class="header-actions">
                     <button class="btn btn-danger">批量撤销上料</button>
                     <button class="btn-icon" title="全屏" aria-label="全屏">⛶</button>
                 </div>
+            </div>
+
+            <!-- 当前待上料计划上下文 -->
+            <div class="plan-context is-empty" id="ctxMaterial">
+                <span class="pc-label">当前待上料计划</span>
+                <span class="pc-body">未选择，请在上方计划列表点击「筛选」</span>
             </div>
 
             <!-- 筛选栏 -->
@@ -908,6 +963,47 @@
                 </table>
             </div>
         </section>
+
+        <!-- 铸管产出模块 -->
+        <section class="module-card">
+            <div class="module-header">
+                <div class="header-left">
+                    <span class="module-title">铸管产出</span>
+                    <div class="stats">
+                        <span class="stat-item">计划支数: <span class="stat-number" id="outPlanCount">0</span></span>
+                        <span class="stat-item">已产出: <span class="stat-number" id="outDoneCount">0</span></span>
+                        <span class="stat-item">在制: <span class="stat-number" id="outWipCount">0</span></span>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btnRegisterOutput">登记产出</button>
+                </div>
+            </div>
+
+            <!-- 当前待上料计划上下文 -->
+            <div class="plan-context is-empty" id="ctxOutput">
+                <span class="pc-label">当前待上料计划</span>
+                <span class="pc-body">未选择，请在上方计划列表点击「筛选」</span>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="col-no text-center">序号</th>
+                            <th class="col-material text-left">管号</th>
+                            <th class="col-width text-right">焊管直径</th>
+                            <th class="col-width text-right">焊管长度</th>
+                            <th class="col-steel text-left">钢种</th>
+                            <th class="col-material text-left">上料材料号</th>
+                            <th class="col-time text-left">产出时间</th>
+                            <th class="col-status text-left">状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="outputBody"></tbody>
+                </table>
+            </div>
+        </section>
     </div>
 
     <!-- 批量上料弹窗 -->
@@ -932,157 +1028,254 @@
     </div>
 
     <script>
-        // 简单的表格交互与全选逻辑
         (function() {
-            // 获取全选复选框
-            const selectAllCheckbox = document.getElementById('selectAllLoad');
-            const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+            'use strict';
 
-            // 全选/取消全选
+            /* =========================================================
+               当前待上料计划（整页唯一上下文）
+               ========================================================= */
+            let activePlan = null;
+
+            const selectAllCheckbox = document.getElementById('selectAllLoad');
+            const rowCheckboxes = function () {
+                return Array.prototype.slice.call(document.querySelectorAll('.row-checkbox'));
+            };
+
+            /* ---------- 全选 / 行选 ---------- */
             if (selectAllCheckbox) {
                 selectAllCheckbox.addEventListener('change', function(e) {
-                    const checked = e.target.checked;
-                    rowCheckboxes.forEach(cb => {
-                        cb.checked = checked;
-                        // 可选：高亮行
-                        const tr = cb.closest('tr');
-                        if (tr) {
-                            if (checked) {
-                                tr.classList.add('selected');
-                            } else {
-                                tr.classList.remove('selected');
-                            }
-                        }
+                    rowCheckboxes().forEach(function(cb) {
+                        cb.checked = e.target.checked;
+                        var tr = cb.closest('tr');
+                        if (tr) tr.classList.toggle('selected', e.target.checked);
                     });
                 });
             }
 
-            // 单个复选框点击时，更新全选状态和行高亮
-            rowCheckboxes.forEach(cb => {
+            document.querySelectorAll('.row-checkbox').forEach(function(cb) {
                 cb.addEventListener('change', function(e) {
-                    const tr = e.target.closest('tr');
-                    if (tr) {
-                        if (e.target.checked) {
-                            tr.classList.add('selected');
-                        } else {
-                            tr.classList.remove('selected');
-                        }
-                    }
-
-                    // 检查是否所有行都被选中
-                    if (selectAllCheckbox) {
-                        const allChecked = Array.from(rowCheckboxes).every(c => c.checked);
-                        const noneChecked = Array.from(rowCheckboxes).every(c => !c.checked);
-                        if (allChecked) {
-                            selectAllCheckbox.checked = true;
-                        } else if (noneChecked) {
-                            selectAllCheckbox.checked = false;
-                        } else {
-                            selectAllCheckbox.indeterminate = true;
-                        }
-                    }
+                    var tr = e.target.closest('tr');
+                    if (tr) tr.classList.toggle('selected', e.target.checked);
+                    syncSelectAll();
                 });
             });
 
-            // 点击行高亮，但不影响复选框（可以额外加一点视觉反馈，但谨慎避免干扰）
-            // 为了保持简洁，只处理复选框联动
+            function syncSelectAll() {
+                if (!selectAllCheckbox) return;
+                var all = rowCheckboxes();
+                var on = all.filter(function(c) { return c.checked; }).length;
+                selectAllCheckbox.checked = on > 0 && on === all.length;
+                selectAllCheckbox.indeterminate = on > 0 && on < all.length;
+            }
 
-            // 计划列表“筛选”操作：将该计划的钢卷厚度、钢种带入到下方库存列表查询条件
-            document.querySelectorAll('.plan-filter-link').forEach(link => {
+            /* =========================================================
+               计划列表：点击「筛选」→ 设为当前待上料计划
+               ========================================================= */
+            document.querySelectorAll('.plan-filter-link').forEach(function(link) {
                 link.addEventListener('click', function(e) {
                     e.preventDefault();
-                    const planRow = link.closest('tr');
-                    if (!planRow) return;
-                    const thickness = planRow.getAttribute('data-thickness') || '';
-                    const steel = planRow.getAttribute('data-steel') || '';
-                    const thicknessInput = document.getElementById('invFilterThickness');
-                    const steelInput = document.getElementById('invFilterSteel');
-                    if (thicknessInput) thicknessInput.value = thickness;
-                    if (steelInput) steelInput.value = steel;
+                    var tr = link.closest('tr');
+                    if (tr) setActivePlan(tr);
                 });
             });
 
-            // ==== 批量上料弹窗逻辑 ====
-            const batchLoadBtn = document.getElementById('batchLoadBtn');
-            const batchLoadModal = document.getElementById('batchLoadModal');
-            const batchLoadClose = document.getElementById('batchLoadClose');
-            const batchLoadCancel = document.getElementById('batchLoadCancel');
-            const batchLoadConfirm = document.getElementById('batchLoadConfirm');
-            const batchLoadContent = document.getElementById('batchLoadContent');
-            const batchLoadSummary = document.getElementById('batchLoadSummary');
-            const batchLoadTotal = document.getElementById('batchLoadTotal');
+            function setActivePlan(tr) {
+                document.querySelectorAll('.plan-row').forEach(function(r) {
+                    r.classList.remove('is-active');
+                });
+                tr.classList.add('is-active');
 
-            // 简单的重量模拟值：按选中行生成重量
+                activePlan = {
+                    plan:      tr.getAttribute('data-plan'),
+                    batch:     tr.getAttribute('data-batch'),
+                    machine:   tr.getAttribute('data-machine'),
+                    diameter:  tr.getAttribute('data-diameter'),
+                    length:    tr.getAttribute('data-length'),
+                    count:     parseInt(tr.getAttribute('data-count'), 10) || 0,
+                    thickness: tr.getAttribute('data-thickness'),
+                    steel:     tr.getAttribute('data-steel')
+                };
+
+                /* 计划状态置为「待上料」 */
+                tr.setAttribute('data-status', 'pending');
+                var tag = tr.querySelector('.status-tag');
+                if (tag) { tag.className = 'status-tag pending'; tag.textContent = '待上料'; }
+
+                /* 材料区筛选条件跟随计划 */
+                var t = document.getElementById('invFilterThickness');
+                var st = document.getElementById('invFilterSteel');
+                if (t) t.value = activePlan.thickness;
+                if (st) st.value = activePlan.steel;
+
+                renderContext();
+                renderOutput();
+            }
+
+            /* ---------- 上下文条 ---------- */
+            function renderContext() {
+                ['ctxMaterial', 'ctxOutput'].forEach(function(id) {
+                    var el = document.getElementById(id);
+                    if (!el) return;
+                    var body = el.querySelector('.pc-body');
+                    if (!activePlan) {
+                        el.classList.add('is-empty');
+                        body.textContent = '未选择，请在上方计划列表点击「筛选」';
+                        return;
+                    }
+                    el.classList.remove('is-empty');
+                    body.innerHTML =
+                        '<span class="pc-item"><b>' + activePlan.plan + '</b></span>' +
+                        '<span class="pc-sep">|</span>' +
+                        '<span class="pc-item">' + activePlan.machine + '</span>' +
+                        '<span class="pc-sep">|</span>' +
+                        '<span class="pc-item">' + activePlan.diameter + ' &times; ' + activePlan.length + ' mm</span>' +
+                        '<span class="pc-sep">|</span>' +
+                        '<span class="pc-item">' + activePlan.steel + ' &middot; ' + activePlan.thickness + ' mm</span>' +
+                        '<span class="pc-sep">|</span>' +
+                        '<span class="pc-item">批次 ' + activePlan.batch + '</span>' +
+                        '<span class="pc-warn">下方数据均归属此计划</span>';
+                });
+            }
+
+            /* =========================================================
+               铸管产出（按当前计划渲染）
+               ========================================================= */
+            var OUTPUT_SEED = {
+                '20ZK202612160001': [
+                    { no: 'GG202612160001-01', material: '2612Y01312-04', time: '2026-12-16 09:12:30', status: 'done' },
+                    { no: 'GG202612160001-02', material: '2612Y01312-04', time: '2026-12-16 09:41:08', status: 'done' },
+                    { no: 'GG202612160001-03', material: '2612Y01312-05', time: '2026-12-16 10:07:52', status: 'wip' }
+                ],
+                '20ZK202612160003': [
+                    { no: 'GG202612160003-01', material: '2612Y01432-01', time: '2026-12-16 08:55:11', status: 'done' }
+                ]
+            };
+            var OUT_STATUS = { done: ['done', '已产出'], wip: ['loading', '在制'] };
+
+            function setOutStats(plan, done, wip) {
+                var p = document.getElementById('outPlanCount');
+                var d = document.getElementById('outDoneCount');
+                var w = document.getElementById('outWipCount');
+                if (p) p.textContent = plan;
+                if (d) d.textContent = done;
+                if (w) w.textContent = wip;
+            }
+
+            function renderOutput() {
+                var body = document.getElementById('outputBody');
+                if (!body) return;
+
+                if (!activePlan) {
+                    body.innerHTML = '<tr><td colspan="8"><div class="output-empty">请先在上方计划列表点击「筛选」选择待上料计划</div></td></tr>';
+                    setOutStats(0, 0, 0);
+                    return;
+                }
+
+                var rows = OUTPUT_SEED[activePlan.plan] || [];
+                if (!rows.length) {
+                    body.innerHTML = '<tr><td colspan="8"><div class="output-empty">该计划暂无产出记录，点击右上角「登记产出」新增</div></td></tr>';
+                    setOutStats(activePlan.count, 0, 0);
+                    return;
+                }
+
+                body.innerHTML = rows.map(function(r, i) {
+                    var s = OUT_STATUS[r.status] || ['done', '已产出'];
+                    return '<tr>' +
+                        '<td class="text-center">' + (i + 1) + '</td>' +
+                        '<td class="text-left">' + r.no + '</td>' +
+                        '<td class="text-right">' + activePlan.diameter + '</td>' +
+                        '<td class="text-right">' + activePlan.length + '</td>' +
+                        '<td class="text-left">' + activePlan.steel + '</td>' +
+                        '<td class="text-left">' + r.material + '</td>' +
+                        '<td class="text-left">' + r.time + '</td>' +
+                        '<td class="text-left"><span class="status-tag ' + s[0] + '">' + s[1] + '</span></td>' +
+                        '</tr>';
+                }).join('');
+
+                var done = rows.filter(function(r) { return r.status === 'done'; }).length;
+                var wip  = rows.filter(function(r) { return r.status === 'wip'; }).length;
+                setOutStats(activePlan.count, done, wip);
+            }
+
+            var btnReg = document.getElementById('btnRegisterOutput');
+            if (btnReg) {
+                btnReg.addEventListener('click', function() {
+                    if (!activePlan) { alert('请先选择待上料计划'); return; }
+                    alert('原型演示：登记 ' + activePlan.plan + ' 的铸管产出');
+                });
+            }
+
+            /* =========================================================
+               批量上料弹窗
+               ========================================================= */
+            var batchLoadBtn = document.getElementById('batchLoadBtn');
+            var batchLoadModal = document.getElementById('batchLoadModal');
+            var batchLoadClose = document.getElementById('batchLoadClose');
+            var batchLoadCancel = document.getElementById('batchLoadCancel');
+            var batchLoadConfirm = document.getElementById('batchLoadConfirm');
+            var batchLoadContent = document.getElementById('batchLoadContent');
+            var batchLoadSummary = document.getElementById('batchLoadSummary');
+            var batchLoadTotal = document.getElementById('batchLoadTotal');
+
             function getWeightOfRow(tr) {
-                const idx = parseInt(tr.getAttribute('data-index') || '0', 10);
-                const base = 20 + idx * 1.5;
-                return base.toFixed(2);
+                var idx = parseInt(tr.getAttribute('data-index') || '0', 10);
+                return (20 + idx * 1.5).toFixed(2);
             }
 
             function buildBatchLoadTable(rows) {
                 if (!rows.length) {
-                    return '<div class="modal-empty">暂未选择材料，请先在库存列表中勾选需要上料的钢卷。</div>';
+                    return '<div class="modal-empty">暂未选择材料，请先在上料材料列表中勾选需要上料的钢卷。</div>';
                 }
-                let html = '<table class="modal-table">' +
-                    '<thead><tr>' +
-                    '<th style="text-align:center;">序号</th>' +
-                    '<th>材料号</th>' +
-                    '<th>板坯号</th>' +
-                    '<th>钢种</th>' +
-                    '<th style="text-align:right;">厚度</th>' +
-                    '<th style="text-align:right;">宽度</th>' +
-                    '<th style="text-align:right;">重量(t)</th>' +
-                    '<th style="text-align:right;">剩余重量(t)</th>' +
+                var html = '<table class="modal-table"><thead><tr>' +
+                    '<th style="text-align:center;">序号</th><th>材料号</th><th>板坯号</th><th>钢种</th>' +
+                    '<th style="text-align:right;">厚度</th><th style="text-align:right;">宽度</th>' +
+                    '<th style="text-align:right;">重量(t)</th><th style="text-align:right;">剩余重量(t)</th>' +
                     '</tr></thead><tbody>';
-                rows.forEach((tr, i) => {
-                    const cells = tr.querySelectorAll('td');
-                    const material = cells[2] ? cells[2].textContent.trim() : '';
-                    const slab = cells[3] ? cells[3].textContent.trim() : '';
-                    const steel = cells[5] ? cells[5].textContent.trim() : '';
-                    const thickness = tr.getAttribute('data-thickness') || '';
-                    const width = cells[9] ? cells[9].textContent.trim() : '';
-                    const weight = getWeightOfRow(tr);
+                rows.forEach(function(tr, i) {
+                    var cells = tr.querySelectorAll('td');
+                    var weight = getWeightOfRow(tr);
                     html += '<tr>' +
                         '<td style="text-align:center;">' + (i + 1) + '</td>' +
-                        '<td>' + material + '</td>' +
-                        '<td>' + slab + '</td>' +
-                        '<td>' + steel + '</td>' +
-                        '<td style="text-align:right;">' + thickness + '</td>' +
-                        '<td style="text-align:right;">' + width + '</td>' +
+                        '<td>' + cells[2].textContent.trim() + '</td>' +
+                        '<td>' + cells[3].textContent.trim() + '</td>' +
+                        '<td>' + cells[5].textContent.trim() + '</td>' +
+                        '<td style="text-align:right;">' + (tr.getAttribute('data-thickness') || '') + '</td>' +
+                        '<td style="text-align:right;">' + cells[9].textContent.trim() + '</td>' +
                         '<td style="text-align:right;">' + weight + '</td>' +
                         '<td style="text-align:right;"><input type="number" min="0" step="0.01" class="modal-input batch-load-weight" value="0" data-weight="' + weight + '"></td>' +
                         '</tr>';
                 });
-                html += '</tbody></table>';
-                return html;
+                return html + '</tbody></table>';
             }
 
             function updateBatchTotal() {
-                let total = 0;
-                let remaining = 0;
-                document.querySelectorAll('.batch-load-weight').forEach(inp => {
-                    const v = parseFloat(inp.value);
-                    const originalWeight = parseFloat(inp.getAttribute('data-weight'));
-                    if (!isNaN(originalWeight)) {
-                        // 上料总重量 = 重量 - 剩余重量
-                        if (!isNaN(v) && v >= 0) total += (originalWeight - v);
-                        // 钢卷余量 = 剩余重量相加
-                        remaining += v;
+                var total = 0, remaining = 0;
+                document.querySelectorAll('.batch-load-weight').forEach(function(inp) {
+                    var v = parseFloat(inp.value);
+                    var ow = parseFloat(inp.getAttribute('data-weight'));
+                    if (!isNaN(ow)) {
+                        if (!isNaN(v) && v >= 0) total += (ow - v);
+                        remaining += (isNaN(v) ? 0 : v);
                     }
                 });
                 if (batchLoadTotal) batchLoadTotal.textContent = total.toFixed(2);
-                const remainingEl = document.getElementById('batchLoadRemaining');
-                if (remainingEl) remainingEl.textContent = remaining.toFixed(2);
+                var r = document.getElementById('batchLoadRemaining');
+                if (r) r.textContent = remaining.toFixed(2);
             }
 
             function openBatchLoadModal() {
-                const selectedRows = Array.from(rowCheckboxes).filter(cb => cb.checked).map(cb => cb.closest('tr'));
-                batchLoadContent.innerHTML = buildBatchLoadTable(selectedRows);
-                const hasData = selectedRows.length > 0;
-                batchLoadSummary.style.display = hasData ? 'flex' : 'none';
-                if (hasData) {
+                if (!activePlan) {
+                    alert('请先在上方计划列表点击「筛选」选择待上料计划');
+                    return;
+                }
+                var rows = rowCheckboxes().filter(function(cb) { return cb.checked; })
+                                          .map(function(cb) { return cb.closest('tr'); });
+                batchLoadContent.innerHTML = buildBatchLoadTable(rows);
+                var has = rows.length > 0;
+                batchLoadSummary.style.display = has ? 'flex' : 'none';
+                if (has) {
                     updateBatchTotal();
-                    document.querySelectorAll('.batch-load-weight').forEach(inp => {
+                    document.querySelectorAll('.batch-load-weight').forEach(function(inp) {
                         inp.addEventListener('input', updateBatchTotal);
                     });
                 }
@@ -1095,22 +1288,17 @@
                 batchLoadModal.setAttribute('aria-hidden', 'true');
             }
 
-            if (batchLoadBtn) {
-                batchLoadBtn.addEventListener('click', openBatchLoadModal);
-            }
+            if (batchLoadBtn) batchLoadBtn.addEventListener('click', openBatchLoadModal);
             if (batchLoadClose) batchLoadClose.addEventListener('click', closeBatchLoadModal);
             if (batchLoadCancel) batchLoadCancel.addEventListener('click', closeBatchLoadModal);
-            if (batchLoadModal) {
-                batchLoadModal.addEventListener('click', function(e) {
-                    if (e.target === batchLoadModal) closeBatchLoadModal();
-                });
-            }
-            if (batchLoadConfirm) {
-                batchLoadConfirm.addEventListener('click', function() {
-                    // 原型阶段：直接关闭弹窗并给出轻提示
-                    closeBatchLoadModal();
-                });
-            }
+            if (batchLoadModal) batchLoadModal.addEventListener('click', function(e) {
+                if (e.target === batchLoadModal) closeBatchLoadModal();
+            });
+            if (batchLoadConfirm) batchLoadConfirm.addEventListener('click', closeBatchLoadModal);
+
+            /* 初始化 */
+            renderContext();
+            renderOutput();
         })();
     </script>
 
