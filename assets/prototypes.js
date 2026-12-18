@@ -14,6 +14,16 @@ window.PROTOTYPES = [
     owner: '产品组'
   },
   {
+    id: 'plan-entry',
+    name: '计划录入',
+    file: 'plan-entry.html',
+    desc: '焊管计划的新增、修改、行复制与删除，焊管重量自动计算。',
+    module: '上料管理',
+    status: '开发中',
+    updated: '2026-12-18',
+    owner: '产品组'
+  },
+  {
     id: 'inventory',
     name: '钢卷库存 · 纵剪',
     file: 'inventory.html',

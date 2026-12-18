@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>计划录入 · 钢卷上料</title>
+<style>
+/* ===================================================================
+   设计令牌（与 inventory.html 保持同一套原型设计体系）
+   =================================================================== */
+:root{
+  --brand:        #6D7CF7;
+  --brand-hover:  #5C6CE8;
+  --brand-active: #4F5FDB;
+  --brand-soft:   #F2F0FA;
+  --brand-soft-2: #F7F8FC;
+
+  --text:         #222222;
+  --text-2:       #5B5B5B;
+  --text-3:       #8A8F99;
+
+  --line:         #ECEEF4;
+  --line-2:       #E5E7EC;
+  --line-3:       #DDE0E5;
+
+  --thead-bg:     #EDEFF3;
+  --strip-bg:     #FAFAFA;
+  --pager-bg:     #F0F2F5;
+
+  --ok-bg:        #F2F9EC;
+  --ok-border:    #E4F2DA;
+  --ok-text:      #6ABF4B;
+
+  --warn-bg:      #FFF7E8;
+  --warn-border:  #FBEBCB;
+  --warn-text:    #D79A2B;
+
+  --radius:       4px;
+  --row-h:        31px;
+  --head-h:       29px;
+  --field-h:      33px;
+  --btn-h:        34px;
+  --font:         14px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:"Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  color:var(--text);
+  background:#fff;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:auto;
+  overflow-y:hidden;
+}
+.app{height:100%;display:flex;flex-direction:column;min-width:1180px;}
+
+/* ===== 顶部信息栏 ===== */
+.tabbar{
+  flex:none;height:46px;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:0 12px;
+  border-bottom:1px solid var(--line-2);
+  background:#fff;
+}
+.page-title{font-size:15px;font-weight:600;color:var(--text);}
+.tabbar-meta{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--text-2);white-space:nowrap;}
+.tabbar-meta b{color:var(--text);font-weight:600;}
+.tabbar-meta .sep{width:1px;height:13px;background:var(--line-3);display:inline-block;}
+
+/* ===== 筛选区 ===== */
+.filter-row{flex:none;display:flex;align-items:flex-start;gap:20px;padding:20px 12px 14px;}
+.filter{flex:1 1 auto;min-width:0;}
+.filter-fields{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.f-item{display:flex;align-items:center;gap:6px;}
+.f-item > label{font-size:14px;color:var(--text-2);white-space:nowrap;}
+.field{
+  height:var(--field-h);
+  border:1px solid var(--line-3);
+  border-radius:var(--radius);
+  background:#fff;
+  padding:0 10px;
+  font:inherit;font-size:var(--font);color:var(--text);
+  outline:none;width:120px;
+}
+.field::placeholder{color:var(--text-2);}
+.field:hover{border-color:#C6CBD6;}
+.field:focus{border-color:var(--brand);box-shadow:0 0 0 2px rgba(109,124,247,.14);}
+.field-date{width:118px;}
+.date-sep{color:var(--text-3);}
+
+.select-wrap{position:relative;display:flex;}
+.select-wrap select{appearance:none;-webkit-appearance:none;width:120px;padding-right:28px;cursor:pointer;}
+.select-wrap select:invalid{color:var(--text-2);}
+.select-wrap .chevron{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#9AA0AC;display:flex;}
+
+.filter-actions{flex:none;display:flex;align-items:center;gap:12px;padding-top:1px;}
+
+/* ===== 按钮 ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:var(--btn-h);padding:0 16px;
+  border:1px solid transparent;border-radius:var(--radius);
+  background:none;font:inherit;font-size:var(--font);
+  white-space:nowrap;cursor:pointer;
+  transition:background-color .15s,border-color .15s,color .15s;
+}
+.btn:focus-visible{outline:2px solid rgba(109,124,247,.5);outline-offset:1px;}
+.btn-primary{padding:0 18px;background:var(--brand);border-color:var(--brand);color:#fff;}
+.btn-primary:hover{background:var(--brand-hover);border-color:var(--brand-hover);}
+.btn-plain{padding:0 18px;background:#fff;border-color:var(--line-3);color:var(--text);}
+.btn-plain:hover{color:var(--brand);border-color:var(--brand);}
+.btn-ghost{color:var(--text);}
+.btn-ghost:hover{color:var(--brand);}
+.btn-danger{padding:0 18px;background:#fff;border-color:#F0B9B9;color:#E8615F;}
+.btn-danger:hover{background:#FEF0F0;border-color:#E8615F;}
+.btn-sm{height:26px;padding:0 10px;font-size:13px;}
+
+/* ===== 操作条 ===== */
+.stats{
+  flex:none;height:58px;
+  display:flex;align-items:center;gap:24px;
+  padding:0 12px;margin:0 12px;
+  background:var(--strip-bg);border-radius:var(--radius);
+}
+.stats-metrics{display:flex;align-items:center;gap:26px;white-space:nowrap;}
+.metric{display:inline-flex;align-items:baseline;gap:4px;}
+.metric em{font-style:normal;color:var(--text-2);}
+.metric b{font-weight:600;color:var(--brand);font-size:15px;font-variant-numeric:tabular-nums;}
+.stats-actions{display:flex;align-items:center;gap:9px;}
+
+/* ===== 表格 ===== */
+.table-box{flex:1 1 auto;min-height:0;margin:0 12px;border:1px solid var(--line);overflow:auto;background:#fff;}
+table.grid{width:100%;min-width:1760px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:var(--font);}
+table.grid th,table.grid td{
+  padding:0 6px;text-align:left;vertical-align:middle;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-bottom:1px solid var(--line);
+}
+table.grid thead th{
+  position:sticky;top:0;z-index:2;height:var(--head-h);
+  background:var(--thead-bg);color:var(--text);font-weight:600;
+}
+table.grid thead th.sortable{cursor:pointer;user-select:none;}
+table.grid thead th .sorter{display:inline-flex;flex-direction:column;margin-left:4px;vertical-align:middle;gap:1px;}
+table.grid thead th .sorter i{
+  width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;
+}
+table.grid thead th .sorter i.up{border-bottom:4px solid #C0C4CC;}
+table.grid thead th .sorter i.down{border-top:4px solid #C0C4CC;}
+table.grid thead th.sort-asc .sorter i.up{border-bottom-color:var(--brand);}
+table.grid thead th.sort-desc .sorter i.down{border-top-color:var(--brand);}
+table.grid tbody td{height:var(--row-h);}
+table.grid tbody tr:hover td{background:var(--brand-soft-2);}
+table.grid tbody tr.is-selected td{background:var(--brand-soft);}
+.col-check{width:34px;}
+.cell-check{text-align:center;}
+.cc{display:flex;align-items:center;justify-content:center;}
+.num{text-align:right;font-variant-numeric:tabular-nums;}
+
+.badge{display:inline-block;padding:1px 7px;border-radius:3px;border:1px solid transparent;font-size:12px;line-height:17px;}
+.badge-ok{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok-text);}
+.badge-warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn-text);}
+.badge-off{background:#F4F5F8;border-color:#E7E9EF;color:#8A8F99;}
+
+/* 复选框 */
+.cb{position:relative;display:inline-flex;cursor:pointer;}
+.cb input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;}
+.cb-box{width:14px;height:14px;border:1px solid #C9CEDC;border-radius:3px;background:#fff;display:inline-flex;align-items:center;justify-content:center;transition:background-color .12s,border-color .12s;}
+.cb input:hover + .cb-box{border-color:var(--brand);}
+.cb input:checked + .cb-box{background:var(--brand);border-color:var(--brand);}
+.cb input:checked + .cb-box::after{content:"";width:7px;height:3.5px;border-left:1.7px solid #fff;border-bottom:1.7px solid #fff;transform:translateY(-1px) rotate(-45deg);}
+.cb input:indeterminate + .cb-box{background:var(--brand);border-color:var(--brand);}
+.cb input:indeterminate + .cb-box::after{content:"";width:7px;height:1.7px;background:#fff;}
+
+.empty{padding:56px 0;text-align:center;color:var(--text-3);font-size:14px;}
+
+/* ===== 分页 ===== */
+.pagination{flex:none;height:56px;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 130px 0 12px;font-size:var(--font);color:var(--text-2);}
+.pagination .total{margin-right:8px;}
+.page-size-wrap{position:relative;display:inline-flex;align-items:center;margin-right:12px;}
+.page-size{appearance:none;-webkit-appearance:none;height:30px;padding:0 28px 0 10px;border:1px solid var(--line-3);border-radius:var(--radius);background:#fff;font:inherit;font-size:var(--font);color:var(--text);cursor:pointer;outline:none;}
+.page-size-wrap svg{position:absolute;right:9px;pointer-events:none;color:#9AA0AC;}
+.pager{display:flex;align-items:center;gap:4px;}
+.pager button{min-width:26px;height:26px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--radius);background:var(--pager-bg);color:var(--text);font:inherit;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums;}
+.pager button:hover{color:var(--brand);}
+.pager button.is-active{background:var(--brand);color:#fff;}
+.pager button.nav{background:none;color:var(--text-2);min-width:22px;}
+.pager button.nav:hover{color:var(--brand);}
+.pager .dots{min-width:20px;text-align:center;color:var(--text-2);letter-spacing:1px;user-select:none;}
+.jump{display:inline-flex;align-items:center;gap:8px;margin-left:12px;}
+.jump input{width:44px;height:30px;border:1px solid var(--line-3);border-radius:var(--radius);text-align:center;font:inherit;font-size:var(--font);color:var(--text);outline:none;}
+.jump input:focus{border-color:var(--brand);box-shadow:0 0 0 2px rgba(109,124,247,.14);}
+
+/* ===== 弹窗 ===== */
+.mask{position:fixed;inset:0;background:rgba(20,22,30,.42);display:none;align-items:center;justify-content:center;z-index:100;padding:24px;}
+.mask.is-open{display:flex;}
+.modal{width:760px;max-width:100%;max-height:100%;background:#fff;border-radius:6px;box-shadow:0 12px 40px rgba(20,22,30,.18);display:flex;flex-direction:column;overflow:hidden;animation:pop .16s ease-out;}
+@keyframes pop{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
+.modal-head{flex:none;height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);}
+.modal-head h2{font-size:16px;font-weight:600;}
+.modal-close{width:28px;height:28px;border:0;background:none;color:var(--text-3);cursor:pointer;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;}
+.modal-close:hover{background:var(--pager-bg);color:var(--text);}
+.modal-body{flex:1 1 auto;overflow:auto;padding:18px 20px;}
+.modal-foot{flex:none;height:58px;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 20px;border-top:1px solid var(--line);background:#FCFCFD;}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px;}
+.form-item{display:flex;flex-direction:column;gap:6px;}
+.form-item label{font-size:13px;color:var(--text-2);}
+.form-item label .req{color:#E8615F;margin-right:2px;}
+.form-item .field,.form-item .select-wrap select{width:100%;}
+
+/* Toast */
+.toast-wrap{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;}
+.toast{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 6px 24px rgba(20,22,30,.14);padding:10px 16px;font-size:14px;display:flex;align-items:center;gap:8px;animation:pop .16s ease-out;}
+.toast.ok{border-color:var(--ok-border);}
+.toast.ok .dot{background:var(--ok-text);}
+.toast.err{border-color:#FBC4C4;}
+.toast.err .dot{background:#E8615F;}
+.toast .dot{width:7px;height:7px;border-radius:50%;flex:none;}
+
+.table-box::-webkit-scrollbar,.modal-body::-webkit-scrollbar{width:10px;height:10px;}
+.table-box::-webkit-scrollbar-thumb,.modal-body::-webkit-scrollbar-thumb{background:#D8DCE6;border-radius:6px;border:2px solid #fff;}
+.table-box::-webkit-scrollbar-thumb:hover{background:#C3C9D8;}
+.table-box::-webkit-scrollbar-track{background:transparent;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ 顶部信息栏 ============ -->
+  <header class="tabbar">
+    <span class="page-title">计划录入</span>
+    <div class="tabbar-meta">
+      <span>班组：<b>乙班</b></span>
+      <i class="sep"></i>
+      <span>班次：<b>白班</b></span>
+      <i class="sep"></i>
+      <span>登录时间：<b>2026-12-16 14:45:57</b></span>
+    </div>
+  </header>
+
+  <!-- ============ 查询条件 ============ -->
+  <div class="filter-row">
+    <section class="filter">
+      <div class="filter-fields">
+        <div class="f-item">
+          <label for="fMachine">机组</label>
+          <div class="select-wrap">
+            <select class="field" id="fMachine"><option value="">全部</option></select>
+            <span class="chevron"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg></span>
+          </div>
+        </div>
+        <div class="f-item">
+          <label for="fThick">厚度</label>
+          <input class="field" type="text" id="fThick" placeholder="请输入原料厚">
+        </div>
+        <div class="f-item">
+          <label for="fBatch">批次号</label>
+          <input class="field" type="text" id="fBatch" placeholder="请输入批次号">
+        </div>
+        <div class="f-item">
+          <label for="fSteel">钢种</label>
+          <div class="select-wrap">
+            <select class="field" id="fSteel"><option value="">全部</option></select>
+            <span class="chevron"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg></span>
+          </div>
+        </div>
+        <div class="f-item">
+          <label for="fDateFrom">录入日期</label>
+          <input class="field field-date" type="date" id="fDateFrom" value="2025-01-01">
+          <span class="date-sep">-</span>
+          <input class="field field-date" type="date" id="fDateTo" value="2025-06-30">
+        </div>
+        <div class="f-item">
+          <label for="fUser">录入人</label>
+          <input class="field" type="text" id="fUser" placeholder="请输入录入人">
+        </div>
+      </div>
+    </section>
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="button" id="btnSearch">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4 14 14"/></svg>
+        查询数据
+      </button>
+      <button class="btn btn-ghost" type="button" id="btnReset">重置</button>
+      <button class="btn btn-plain" type="button" id="btnExport">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6v7.9"/><path d="M4.8 7.3 8 10.5l3.2-3.2"/><path d="M2.8 13.4h10.4"/></svg>
+        导出Excel
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ 操作条 ============ -->
+  <section class="stats">
+    <div class="stats-metrics">
+      <span class="metric"><em>合计重量：</em><b id="mTotal">0.0000</b><em>t</em></span>
+      <span class="metric"><em>计划数：</em><b id="mCount">0</b></span>
+    </div>
+    <div class="stats-actions">
+      <button class="btn btn-primary" type="button" id="btnAdd">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.4v9.2M3.4 8h9.2"/></svg>
+        新增数据
+      </button>
+      <button class="btn btn-primary" type="button" id="btnCopy">行复制</button>
+      <button class="btn btn-primary" type="button" id="btnEdit">修改</button>
+      <button class="btn btn-primary" type="button" id="btnGenerate">生成计划信息</button>
+      <button class="btn btn-danger" type="button" id="btnDelete">删除计划</button>
+    </div>
+  </section>
+
+  <!-- ============ 表格 ============ -->
+  <div class="table-box">
+    <table class="grid" id="grid">
+      <colgroup>
+        <col class="col-check">
+        <col style="width:52px;">   <!-- 序号 -->
+        <col style="width:150px;">  <!-- 焊管机组 -->
+        <col style="width:130px;">  <!-- 计划号 -->
+        <col style="width:100px;">  <!-- 批次号 -->
+        <col style="width:88px;">   <!-- 钢卷厚度 -->
+        <col style="width:88px;">   <!-- 现钢种 -->
+        <col style="width:88px;">   <!-- 焊管直径 -->
+        <col style="width:88px;">   <!-- 焊管壁厚 -->
+        <col style="width:92px;">   <!-- 焊管长度 -->
+        <col style="width:70px;">   <!-- 支数 -->
+        <col style="width:88px;">   <!-- 开始支数 -->
+        <col style="width:88px;">   <!-- 结束支数 -->
+        <col style="width:100px;">  <!-- 焊管重量 -->
+        <col style="width:118px;">  <!-- 是否其它入库 -->
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="cell-check"><div class="cc"><label class="cb"><input type="checkbox" id="checkAll"><span class="cb-box"></span></label></div></th>
+          <th>序号</th>
+          <th>焊管机组</th>
+          <th class="sortable" data-sort="plan">计划号<span class="sorter"><i class="up"></i><i class="down"></i></span></th>
+          <th>批次号</th>
+          <th class="num">钢卷厚度</th>
+          <th>现钢种</th>
+          <th class="num">焊管直径</th>
+          <th class="num">焊管壁厚</th>
+          <th class="num">焊管长度</th>
+          <th class="num">支数</th>
+          <th class="num">开始支数</th>
+          <th class="num">结束支数</th>
+          <th class="num">焊管重量</th>
+          <th>是否其它入库</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- ============ 分页 ============ -->
+  <footer class="pagination">
+    <span class="total">共 <span id="pTotal">0</span> 条</span>
+    <div class="page-size-wrap">
+      <select class="page-size" id="pageSize" aria-label="每页条数">
+        <option selected>20条/页</option><option>50条/页</option><option>100条/页</option>
+      </select>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+    </div>
+    <div class="pager" role="navigation" aria-label="分页">
+      <button class="nav" type="button" data-nav="prev" aria-label="上一页"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 3.6 5.4 8l4.4 4.4"/></svg></button>
+      <button class="is-active" type="button">1</button>
+      <button type="button">2</button>
+      <button type="button">3</button>
+      <button type="button">4</button>
+      <button type="button">5</button>
+      <span class="dots">…</span>
+      <button type="button">5</button>
+      <button class="nav" type="button" data-nav="next" aria-label="下一页"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 3.6 10.6 8l-4.4 4.4"/></svg></button>
+    </div>
+    <div class="jump"><span>跳至</span><input type="text" value="1" inputmode="numeric" aria-label="跳转页码"><span>页</span></div>
+  </footer>
+</div>
+
+<!-- ============ 新增 / 修改弹窗 ============ -->
+<div class="mask" id="formMask">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+    <div class="modal-head">
+      <h2 id="formTitle">新增计划</h2>
+      <button class="modal-close" type="button" data-close aria-label="关闭">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-item"><label><span class="req">*</span>焊管机组</label>
+          <div class="select-wrap"><select class="field" id="iMachine"></select>
+            <span class="chevron"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg></span>
+          </div>
+        </div>
+        <div class="form-item"><label><span class="req">*</span>计划号</label><input class="field" id="iPlan" placeholder="如 PL20250601"></div>
+        <div class="form-item"><label><span class="req">*</span>批次号</label><input class="field" id="iBatch" placeholder="如 620004"></div>
+        <div class="form-item"><label><span class="req">*</span>钢卷厚度</label><input class="field" id="iThick" type="number" step="0.1" placeholder="原料厚度 mm"></div>
+        <div class="form-item"><label><span class="req">*</span>现钢种</label>
+          <div class="select-wrap"><select class="field" id="iSteel"></select>
+            <span class="chevron"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg></span>
+          </div>
+        </div>
+        <div class="form-item"><label><span class="req">*</span>焊管直径</label><input class="field" id="iDia" type="number" placeholder="mm"></div>
+        <div class="form-item"><label><span class="req">*</span>焊管壁厚</label><input class="field" id="iWall" type="number" step="0.1" placeholder="mm"></div>
+        <div class="form-item"><label><span class="req">*</span>焊管长度</label><input class="field" id="iLen" type="number" placeholder="mm"></div>
+        <div class="form-item"><label><span class="req">*</span>支数</label><input class="field" id="iCount" type="number" placeholder="支"></div>
+        <div class="form-item"><label>开始支数</label><input class="field" id="iStart" type="number" value="1"></div>
+        <div class="form-item"><label>结束支数</label><input class="field" id="iEnd" type="number" placeholder="自动等于支数"></div>
+        <div class="form-item"><label>是否其它入库</label>
+          <div class="select-wrap"><select class="field" id="iOther"><option>否</option><option>是</option></select>
+            <span class="chevron"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg></span>
+          </div>
+        </div>
+        <div class="form-item" style="grid-column:span 3;">
+          <label>焊管重量（自动计算）</label>
+          <input class="field" id="iWeight" readonly style="background:#FAFAFA;color:var(--brand);font-weight:600;">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-plain" type="button" data-close>取消</button>
+      <button class="btn btn-primary" type="button" id="btnFormOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ===================================================================
+   数据源：焊管计划（焊管重量 = 单支重量 × 支数，自动计算）
+   =================================================================== */
+const MACHINES = ['螺旋焊1420机组','螺旋焊1020机组','螺旋焊820-1#机组','螺旋焊820-2#机组','螺旋焊630-1#机组','螺旋焊630-2#机组','76直缝机组'];
+const STEELS   = ['Q235B','Q345B','L245','Q355B'];
+
+/* 单支重量(t) = π × (直径 - 壁厚) × 壁厚 × 长度 × 7.85e-6 */
+function pipeWeight(dia, wall, len, count){
+  const one = Math.PI * (dia - wall) * wall * len * 7.85e-6 / 1000;
+  return Math.round(one * count * 1000) / 1000;
+}
+
+let PLANS = [
+  {machine:'螺旋焊1420机组',   plan:'PL20250601', batch:'620004', thick:3.5, steel:'Q235B', dia:1420, wall:8.0, len:12000, count:32, start:1, end:32, other:'否', user:'张伟', date:'2025-06-01'},
+  {machine:'螺旋焊1020机组',   plan:'PL20250602', batch:'610004', thick:4.0, steel:'Q345B', dia:1020, wall:7.5, len:10500, count:28, start:1, end:28, other:'否', user:'张伟', date:'2025-06-01'},
+  {machine:'螺旋焊630-1#机组', plan:'PL20250603', batch:'620004', thick:2.8, steel:'Q235B', dia:630,  wall:6.0, len:8000,  count:24, start:1, end:24, other:'否', user:'李强', date:'2025-06-02'},
+  {machine:'螺旋焊630-2#机组', plan:'PL20250604', batch:'630004', thick:2.8, steel:'L245',  dia:630,  wall:6.0, len:8200,  count:22, start:1, end:22, other:'是', user:'李强', date:'2025-06-02'},
+  {machine:'螺旋焊820-1#机组', plan:'PL20250605', batch:'630004', thick:3.2, steel:'Q345B', dia:820,  wall:7.0, len:9500,  count:30, start:1, end:30, other:'否', user:'王敏', date:'2025-06-03'},
+  {machine:'螺旋焊820-2#机组', plan:'PL20250606', batch:'630004', thick:3.2, steel:'Q235B', dia:820,  wall:7.0, len:9800,  count:26, start:1, end:26, other:'否', user:'王敏', date:'2025-06-03'},
+  {machine:'76直缝机组',       plan:'PL20250607', batch:'660004', thick:2.5, steel:'L245',  dia:76,   wall:4.0, len:6000,  count:40, start:1, end:40, other:'否', user:'赵磊', date:'2025-06-04'},
+  {machine:'螺旋焊1420机组',   plan:'PL20250608', batch:'660005', thick:3.5, steel:'Q345B', dia:1420, wall:8.0, len:11800, count:32, start:1, end:32, other:'是', user:'赵磊', date:'2025-06-04'},
+  {machine:'螺旋焊1020机组',   plan:'PL20250609', batch:'610005', thick:4.0, steel:'Q235B', dia:1020, wall:7.5, len:11000, count:26, start:1, end:26, other:'否', user:'张伟', date:'2025-06-05'},
+  {machine:'螺旋焊630-1#机组', plan:'PL20250610', batch:'620005', thick:2.8, steel:'Q345B', dia:630,  wall:6.0, len:8500,  count:24, start:1, end:24, other:'否', user:'李强', date:'2025-06-05'},
+  {machine:'螺旋焊820-1#机组', plan:'PL20250611', batch:'630005', thick:3.2, steel:'L245',  dia:820,  wall:7.0, len:9200,  count:28, start:1, end:28, other:'否', user:'王敏', date:'2025-06-06'},
+  {machine:'螺旋焊1420机组',   plan:'PL20250612', batch:'620006', thick:3.5, steel:'Q235B', dia:1420, wall:8.0, len:12500, count:30, start:1, end:30, other:'否', user:'赵磊', date:'2025-06-06'},
+  {machine:'76直缝机组',       plan:'PL20250613', batch:'660006', thick:2.5, steel:'Q235B', dia:76,   wall:4.0, len:6100,  count:36, start:1, end:36, other:'否', user:'张伟', date:'2025-06-07'},
+  {machine:'螺旋焊1020机组',   plan:'PL20250614', batch:'610006', thick:4.0, steel:'L245',  dia:1020, wall:7.5, len:10800, count:28, start:1, end:28, other:'是', user:'李强', date:'2025-06-07'},
+  {machine:'螺旋焊630-2#机组', plan:'PL20250615', batch:'630006', thick:2.8, steel:'Q235B', dia:630,  wall:6.0, len:8300,  count:22, start:1, end:22, other:'否', user:'王敏', date:'2025-06-08'},
+  {machine:'螺旋焊820-2#机组', plan:'PL20250616', batch:'630007', thick:3.2, steel:'Q345B', dia:820,  wall:7.0, len:9600,  count:26, start:1, end:26, other:'否', user:'赵磊', date:'2025-06-08'},
+  {machine:'螺旋焊1420机组',   plan:'PL20250617', batch:'620007', thick:3.5, steel:'L245',  dia:1420, wall:8.0, len:12200, count:32, start:1, end:32, other:'否', user:'张伟', date:'2025-06-09'},
+  {machine:'螺旋焊630-1#机组', plan:'PL20250618', batch:'620008', thick:2.8, steel:'Q235B', dia:630,  wall:6.0, len:8100,  count:24, start:1, end:24, other:'否', user:'李强', date:'2025-06-09'},
+  {machine:'螺旋焊1020机组',   plan:'PL20250619', batch:'610007', thick:4.0, steel:'Q345B', dia:1020, wall:7.5, len:11200, count:30, start:1, end:30, other:'否', user:'王敏', date:'2025-06-10'},
+  {machine:'76直缝机组',       plan:'PL20250620', batch:'660007', thick:2.5, steel:'Q345B', dia:76,   wall:4.0, len:6200,  count:38, start:1, end:38, other:'否', user:'赵磊', date:'2025-06-10'}
+];
+
+PLANS.forEach(p => p.weight = pipeWeight(p.dia, p.wall, p.len, p.count));
+
+const state = { selected:new Set(), sortKey:'', sortDir:'', filters:{} };
+const $ = id => document.getElementById(id);
+const tbody = $('tbody');
+
+/* ---------- 下拉初始化 ---------- */
+MACHINES.forEach(m => {
+  $('fMachine').insertAdjacentHTML('beforeend', `<option>${m}</option>`);
+  $('iMachine').insertAdjacentHTML('beforeend', `<option>${m}</option>`);
+});
+STEELS.forEach(s => {
+  $('fSteel').insertAdjacentHTML('beforeend', `<option>${s}</option>`);
+  $('iSteel').insertAdjacentHTML('beforeend', `<option>${s}</option>`);
+});
+
+/* ---------- 渲染 ---------- */
+function filtered(){
+  const f = state.filters;
+  let rows = PLANS.filter(r => {
+    if(f.machine && r.machine !== f.machine) return false;
+    if(f.thick && String(r.thick) !== f.thick) return false;
+    if(f.batch && !r.batch.includes(f.batch)) return false;
+    if(f.steel && r.steel !== f.steel) return false;
+    if(f.user && !r.user.includes(f.user)) return false;
+    if(f.from && r.date < f.from) return false;
+    if(f.to && r.date > f.to) return false;
+    return true;
+  });
+  if(state.sortKey){
+    rows = rows.slice().sort((a,b) => {
+      const r = String(a[state.sortKey]).localeCompare(String(b[state.sortKey]));
+      return state.sortDir === 'asc' ? r : -r;
+    });
+  }
+  return rows;
+}
+
+function render(){
+  const rows = filtered();
+  if(!rows.length){
+    tbody.innerHTML = '<tr><td colspan="15"><div class="empty">暂无数据</div></td></tr>';
+  }else{
+    tbody.innerHTML = rows.map((r,i) => `
+      <tr data-plan="${r.plan}" class="${state.selected.has(r.plan)?'is-selected':''}">
+        <td class="cell-check"><div class="cc"><label class="cb"><input type="checkbox" class="row-check" data-plan="${r.plan}" ${state.selected.has(r.plan)?'checked':''}><span class="cb-box"></span></label></div></td>
+        <td>${i+1}</td>
+        <td title="${r.machine}">${r.machine}</td>
+        <td>${r.plan}</td>
+        <td>${r.batch}</td>
+        <td class="num">${r.thick.toFixed(1)}</td>
+        <td>${r.steel}</td>
+        <td class="num">${r.dia}</td>
+        <td class="num">${r.wall.toFixed(1)}</td>
+        <td class="num">${r.len}</td>
+        <td class="num">${r.count}</td>
+        <td class="num">${r.start}</td>
+        <td class="num">${r.end}</td>
+        <td class="num">${r.weight.toFixed(3)}</td>
+        <td><span class="badge ${r.other==='是'?'badge-warn':'badge-off'}">${r.other}</span></td>
+      </tr>`).join('');
+  }
+  const total = rows.reduce((s,r) => s + r.weight, 0);
+  $('mTotal').textContent = total.toFixed(4);
+  $('mCount').textContent = rows.length;
+  $('pTotal').textContent = rows.length;
+  syncCheckAll();
+  syncBtns();
+}
+
+function syncCheckAll(){
+  const all = $('checkAll');
+  const rows = filtered();
+  const n = rows.filter(r => state.selected.has(r.plan)).length;
+  all.checked = n > 0 && n === rows.length;
+  all.indeterminate = n > 0 && n < rows.length;
+}
+
+function syncBtns(){
+  const n = state.selected.size;
+  $('btnCopy').disabled = n !== 1;
+  $('btnEdit').disabled = n !== 1;
+  $('btnDelete').disabled = n === 0;
+  $('btnGenerate').disabled = n === 0;
+  [$('btnCopy'),$('btnEdit'),$('btnDelete'),$('btnGenerate')].forEach(b => {
+    b.style.opacity = b.disabled ? '.5' : '1';
+    b.style.cursor = b.disabled ? 'not-allowed' : 'pointer';
+  });
+}
+
+/* ---------- 勾选 ---------- */
+tbody.addEventListener('change', e => {
+  const cb = e.target.closest('.row-check');
+  if(!cb) return;
+  if(cb.checked) state.selected.add(cb.dataset.plan); else state.selected.delete(cb.dataset.plan);
+  cb.closest('tr').classList.toggle('is-selected', cb.checked);
+  syncCheckAll(); syncBtns();
+});
+$('checkAll').addEventListener('change', e => {
+  const rows = filtered();
+  if(e.target.checked) rows.forEach(r => state.selected.add(r.plan));
+  else rows.forEach(r => state.selected.delete(r.plan));
+  render();
+});
+
+/* ---------- 排序 ---------- */
+document.querySelectorAll('th.sortable').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.sort;
+    if(state.sortKey === k) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+    else { state.sortKey = k; state.sortDir = 'asc'; }
+    document.querySelectorAll('th.sortable').forEach(t => t.classList.remove('sort-asc','sort-desc'));
+    th.classList.add(state.sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+    render();
+  });
+});
+
+/* ---------- 查询 ---------- */
+$('btnSearch').addEventListener('click', () => {
+  state.filters = {
+    machine: $('fMachine').value,
+    thick:   $('fThick').value.trim(),
+    batch:   $('fBatch').value.trim(),
+    steel:   $('fSteel').value,
+    user:    $('fUser').value.trim(),
+    from:    $('fDateFrom').value,
+    to:      $('fDateTo').value
+  };
+  state.selected.clear();
+  render();
+});
+$('btnReset').addEventListener('click', () => {
+  ['fThick','fBatch','fUser'].forEach(id => $(id).value = '');
+  $('fMachine').value = ''; $('fSteel').value = '';
+  $('fDateFrom').value = '2025-01-01'; $('fDateTo').value = '2025-06-30';
+  state.filters = {}; state.selected.clear();
+  render();
+});
+$('btnExport').addEventListener('click', () => toast('已导出 ' + filtered().length + ' 条计划'));
+
+/* ---------- 弹窗 ---------- */
+function openForm(title, row){
+  $('formTitle').textContent = title;
+  $('iMachine').value = row ? row.machine : '';
+  $('iPlan').value    = row ? row.plan : '';
+  $('iBatch').value   = row ? row.batch : '';
+  $('iThick').value   = row ? row.thick : '';
+  $('iSteel').value   = row ? row.steel : '';
+  $('iDia').value     = row ? row.dia : '';
+  $('iWall').value    = row ? row.wall : '';
+  $('iLen').value     = row ? row.len : '';
+  $('iCount').value   = row ? row.count : '';
+  $('iStart').value   = row ? row.start : 1;
+  $('iEnd').value     = row ? row.end : '';
+  $('iOther').value   = row ? row.other : '否';
+  calcWeight();
+  $('formMask').classList.add('is-open');
+}
+function calcWeight(){
+  const w = pipeWeight(+$('iDia').value||0, +$('iWall').value||0, +$('iLen').value||0, +$('iCount').value||0);
+  $('iWeight').value = w.toFixed(3) + ' t';
+}
+['iDia','iWall','iLen','iCount'].forEach(id => $(id).addEventListener('input', calcWeight));
+$('iCount').addEventListener('input', () => { if(!$('iEnd').value) $('iEnd').value = $('iCount').value; });
+
+document.querySelectorAll('.mask').forEach(m => m.addEventListener('click', e => {
+  if(e.target === m || e.target.closest('[data-close]')) m.classList.remove('is-open');
+}));
+document.addEventListener('keydown', e => { if(e.key === 'Escape') document.querySelectorAll('.mask.is-open').forEach(m => m.classList.remove('is-open')); });
+
+$('btnAdd').addEventListener('click', () => openForm('新增计划', null));
+$('btnEdit').addEventListener('click', () => {
+  if(state.selected.size !== 1) return;
+  openForm('修改计划', PLANS.find(p => p.plan === [...state.selected][0]));
+});
+$('btnCopy').addEventListener('click', () => {
+  if(state.selected.size !== 1) return;
+  const src = PLANS.find(p => p.plan === [...state.selected][0]);
+  const copy = Object.assign({}, src, {plan: src.plan + '-COPY'});
+  openForm('行复制（基于 ' + src.plan + '）', copy);
+});
+$('btnFormOk').addEventListener('click', () => {
+  if(!$('iPlan').value.trim()){ toast('请填写计划号','err'); return; }
+  $('formMask').classList.remove('is-open');
+  toast('已保存计划 ' + $('iPlan').value.trim());
+});
+$('btnDelete').addEventListener('click', () => {
+  if(!state.selected.size) return;
+  const n = state.selected.size;
+  PLANS = PLANS.filter(p => !state.selected.has(p.plan));
+  state.selected.clear();
+  render();
+  toast('已删除 ' + n + ' 条计划');
+});
+$('btnGenerate').addEventListener('click', () => {
+  if(!state.selected.size) return;
+  toast('已为 ' + state.selected.size + ' 条计划生成计划信息');
+});
+
+/* ---------- 分页 ---------- */
+const pager = document.querySelector('.pager');
+pager.querySelectorAll('button:not(.nav)').forEach(b => b.addEventListener('click', () => {
+  pager.querySelectorAll('button').forEach(x => x.classList.remove('is-active'));
+  b.classList.add('is-active');
+}));
+
+/* ---------- Toast ---------- */
+function toast(msg, type){
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || 'ok');
+  el.innerHTML = `<span class="dot"></span>${msg}`;
+  $('toastWrap').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+render();
+</script>
+
+<!-- 原型公共导航（可选，加载失败不影响页面本身） -->
+<link rel="stylesheet" href="assets/nav.css">
+<script src="assets/prototypes.js"></script>
+<script src="assets/nav.js" defer></script>
+</body>
+</html>

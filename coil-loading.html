@@ -639,7 +639,8 @@
         .output-empty { padding: 32px 0; text-align: center; color: #909399; font-size: 13px; }
 
         /* ===== 计划重量 / 剩余重量 ===== */
-        .plan-row .w-plan, .plan-row .w-left { font-variant-numeric: tabular-nums; }
+        .plan-row .w-plan, .plan-row .w-left, .plan-row .w-pipe { font-variant-numeric: tabular-nums; }
+        .plan-row .w-pipe { color: #4080FF; }
         .plan-row .w-left { color: #E8A33D; font-weight: 500; }
         .plan-row.is-active .w-left { color: #B57A22; }
         .plan-row .w-left.is-over { color: #F56C6C; font-weight: 600; }
@@ -659,6 +660,36 @@
         .modal-overweight.show { display: block; }
         .modal-overweight b { font-weight: 600; font-variant-numeric: tabular-nums; }
         .modal-summary .sum-value.is-over { color: #F56C6C; }
+
+        /* ===== 上料材料 Tab 栏 ===== */
+        .mat-tabs {
+            display: flex; align-items: center; gap: 4px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #E4E7ED;
+        }
+        .mat-tab {
+            position: relative;
+            height: 36px; padding: 0 16px;
+            display: inline-flex; align-items: center; gap: 6px;
+            border: 0; background: none;
+            font: inherit; font-size: 14px; color: #606266;
+            cursor: pointer; white-space: nowrap;
+        }
+        .mat-tab:hover { color: #4080FF; }
+        .mat-tab.is-active { color: #4080FF; font-weight: 500; }
+        .mat-tab.is-active::after {
+            content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+            height: 2px; background: #4080FF; border-radius: 1px;
+        }
+        .mat-cnt {
+            min-width: 18px; height: 16px; padding: 0 5px;
+            border-radius: 8px; background: #F0F2F5; color: #909399;
+            font-size: 11px; line-height: 16px; text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+        .mat-tab.is-active .mat-cnt { background: #E6F0FF; color: #4080FF; }
+        .mat-tab-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; padding-bottom: 6px; }
+        .mat-empty { padding: 40px 0; text-align: center; color: #909399; font-size: 13px; }
     </style>
 </head>
 <body>
@@ -722,6 +753,7 @@
                             <th class="col-width text-right">焊管直径</th>
                             <th class="col-width text-right">焊管长度</th>
                             <th class="col-blocks text-right">支数</th>
+                            <th class="col-width text-right" title="由「计划录入」页的焊管重量同步">铸管重量</th>
                             <th class="col-width text-right">计划重量</th>
                             <th class="col-width text-right">剩余重量</th>
                             <th class="col-status text-left">计划状态</th>
@@ -739,6 +771,7 @@
                             <td class="text-right">Φ1010</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-right w-pipe">23.78</td>
                             <td class="text-right w-plan">24.50</td>
                             <td class="text-right w-left">24.50</td>
                             <td class="text-left"><span class="status-tag pending">待上料</span></td>
@@ -754,6 +787,7 @@
                             <td class="text-right">Φ1420</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-right w-pipe">40.78</td>
                             <td class="text-right w-plan">38.20</td>
                             <td class="text-right w-left">38.20</td>
                             <td class="text-left"><span class="status-tag pending">待上料</span></td>
@@ -769,6 +803,7 @@
                             <td class="text-right">Φ1020</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-right w-pipe">20.92</td>
                             <td class="text-right w-plan">21.60</td>
                             <td class="text-right w-left">21.60</td>
                             <td class="text-left"><span class="status-tag loading">上料中</span></td>
@@ -784,6 +819,7 @@
                             <td class="text-right">Φ630</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-right w-pipe">7.76</td>
                             <td class="text-right w-plan">15.80</td>
                             <td class="text-right w-left">15.80</td>
                             <td class="text-left"><span class="status-tag done">已完成</span></td>
@@ -799,10 +835,8 @@
             <div class="module-header">
                 <div class="header-left">
                     <span class="module-title">上料材料</span>
-                    <button class="btn btn-primary" id="batchLoadBtn" style="margin-left: 16px;">批量上料</button>
                 </div>
                 <div class="header-actions">
-                    <button class="btn btn-danger">批量撤销上料</button>
                     <button class="btn-icon" title="全屏" aria-label="全屏">⛶</button>
                 </div>
             </div>
@@ -811,6 +845,16 @@
             <div class="plan-context is-empty" id="ctxMaterial">
                 <span class="pc-label">当前待上料计划</span>
                 <span class="pc-body">未选择，请在上方计划列表点击「筛选」</span>
+            </div>
+
+            <!-- Tab 栏：材料列表 / 已上料 -->
+            <div class="mat-tabs">
+                <button class="mat-tab is-active" type="button" data-tab="list">材料列表<span class="mat-cnt" id="cntList">0</span></button>
+                <button class="mat-tab" type="button" data-tab="loaded">已上料<span class="mat-cnt" id="cntLoaded">0</span></button>
+                <div class="mat-tab-actions">
+                    <button class="btn btn-primary" id="batchLoadBtn">批量上料</button>
+                    <button class="btn btn-danger" id="batchUndoBtn" style="display:none;">撤销上料</button>
+                </div>
             </div>
 
             <!-- 筛选栏 -->
@@ -836,162 +880,9 @@
 
             <!-- 表格区 -->
             <div class="table-container">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th class="col-checkbox text-center"><input type="checkbox" class="table-checkbox" id="selectAllLoad" aria-label="全选"></th>
-                            <th class="col-no text-center">序号</th>
-                            <th class="col-material text-left">材料号</th>
-                            <th class="col-batch text-left">板坯号</th>
-                            <th class="col-material text-left">物料名称</th>
-                            <th class="col-steel text-left">钢种</th>
-                            <th class="col-status text-left">状态</th>
-                            <th class="col-wh text-left">区域</th>
-                            <th class="col-thick text-right">实际厚度</th>
-                            <th class="col-width text-right">实际宽度</th>
-                            <th class="col-batch text-left">炉次号</th>
-                            <th class="col-out text-left">销售订单号</th>
-                            <th class="col-status text-left">出入库类型</th>
-                            <th class="col-time text-left">入库时间</th>
-                            <th class="col-time text-left">出库时间</th>
-                            <th class="col-material text-left">NC物料编码</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- 第1行 -->
-                        <tr class="load-row" data-index="1" data-weight="22.35" data-thickness="11.5" data-steel="Q235B">
-                            <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第1行"></td>
-                            <td class="text-center">1</td>
-                            <td class="text-left">2612Y01312-04</td>
-                            <td class="text-left">PB2612Y01312</td>
-                            <td class="text-left">热轧钢卷</td>
-                            <td class="text-left">Q235B</td>
-                            <td class="text-left"><span class="status-tag confirm">在库</span></td>
-                            <td class="text-left">1780成品库</td>
-                            <td class="text-right">11.5</td>
-                            <td class="text-right">1010</td>
-                            <td class="text-left">LC2026121601</td>
-                            <td class="text-left">SO202612160001</td>
-                            <td class="text-left">入库</td>
-                            <td class="text-left">2026-12-16 08:33:53</td>
-                            <td class="text-left empty-cell">—</td>
-                            <td class="text-left">NC2612Y01312-04</td>
-                        </tr>
-                        <!-- 第2行 -->
-                        <tr class="load-row" data-index="2" data-weight="21.80" data-thickness="11.5" data-steel="Q235B">
-                            <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第2行"></td>
-                            <td class="text-center">2</td>
-                            <td class="text-left">2612Y01312-05</td>
-                            <td class="text-left">PB2612Y01312</td>
-                            <td class="text-left">热轧钢卷</td>
-                            <td class="text-left">Q235B</td>
-                            <td class="text-left"><span class="status-tag confirm">在库</span></td>
-                            <td class="text-left">1780成品库</td>
-                            <td class="text-right">11.5</td>
-                            <td class="text-right">1010</td>
-                            <td class="text-left">LC2026121601</td>
-                            <td class="text-left">SO202612160001</td>
-                            <td class="text-left">入库</td>
-                            <td class="text-left">2026-12-16 08:33:53</td>
-                            <td class="text-left empty-cell">—</td>
-                            <td class="text-left">NC2612Y01312-05</td>
-                        </tr>
-                        <!-- 第3行 -->
-                        <tr class="load-row" data-index="3" data-weight="18.60" data-thickness="7.5" data-steel="Q235B">
-                            <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第3行"></td>
-                            <td class="text-center">3</td>
-                            <td class="text-left">2612Y01432-01</td>
-                            <td class="text-left">PB2612Y01432</td>
-                            <td class="text-left">热轧钢卷</td>
-                            <td class="text-left">Q235B</td>
-                            <td class="text-left"><span class="status-tag confirm">在库</span></td>
-                            <td class="text-left">1780成品库</td>
-                            <td class="text-right">7.5</td>
-                            <td class="text-right">1010</td>
-                            <td class="text-left">LC2026121602</td>
-                            <td class="text-left">SO202612160002</td>
-                            <td class="text-left">入库</td>
-                            <td class="text-left">2026-12-16 08:34:57</td>
-                            <td class="text-left empty-cell">—</td>
-                            <td class="text-left">NC2612Y01432-01</td>
-                        </tr>
-                        <!-- 第4行 -->
-                        <tr class="load-row" data-index="4" data-weight="19.25" data-thickness="7.5" data-steel="Q235B">
-                            <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第4行"></td>
-                            <td class="text-center">4</td>
-                            <td class="text-left">2612Y04307-01</td>
-                            <td class="text-left">PB2612Y04307</td>
-                            <td class="text-left">热轧钢卷</td>
-                            <td class="text-left">Q235B</td>
-                            <td class="text-left"><span class="status-tag confirm">在库</span></td>
-                            <td class="text-left">1780成品库</td>
-                            <td class="text-right">7.5</td>
-                            <td class="text-right">920</td>
-                            <td class="text-left">LC2026121603</td>
-                            <td class="text-left">SO202612160003</td>
-                            <td class="text-left">入库</td>
-                            <td class="text-left">2026-12-16 08:34:39</td>
-                            <td class="text-left empty-cell">—</td>
-                            <td class="text-left">NC2612Y04307-01</td>
-                        </tr>
-                        <!-- 第5行 -->
-                        <tr class="load-row" data-index="5" data-weight="20.10" data-thickness="7.5" data-steel="Q235B">
-                            <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第5行"></td>
-                            <td class="text-center">5</td>
-                            <td class="text-left">2612Y04314-01</td>
-                            <td class="text-left">PB2612Y04317</td>
-                            <td class="text-left">热轧钢卷</td>
-                            <td class="text-left">Q235B</td>
-                            <td class="text-left"><span class="status-tag confirm">在库</span></td>
-                            <td class="text-left">1780成品库</td>
-                            <td class="text-right">7.5</td>
-                            <td class="text-right">920</td>
-                            <td class="text-left">LC2026121604</td>
-                            <td class="text-left">SO202612160004</td>
-                            <td class="text-left">入库</td>
-                            <td class="text-left">2026-12-16 08:34:39</td>
-                            <td class="text-left empty-cell">—</td>
-                            <td class="text-left">NC2612Y04314-01</td>
-                        </tr>
-                        <!-- 第6行 -->
-                        <tr class="load-row" data-index="6" data-weight="19.75" data-thickness="7.5" data-steel="Q235B">
-                            <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第6行"></td>
-                            <td class="text-center">6</td>
-                            <td class="text-left">2612Y04317-01</td>
-                            <td class="text-left">PB2612Y04317</td>
-                            <td class="text-left">热轧钢卷</td>
-                            <td class="text-left">Q235B</td>
-                            <td class="text-left"><span class="status-tag confirm">在库</span></td>
-                            <td class="text-left">1780成品库</td>
-                            <td class="text-right">7.5</td>
-                            <td class="text-right">920</td>
-                            <td class="text-left">LC2026121604</td>
-                            <td class="text-left">SO202612160004</td>
-                            <td class="text-left">入库</td>
-                            <td class="text-left">2026-12-16 08:34:39</td>
-                            <td class="text-left empty-cell">—</td>
-                            <td class="text-left">NC2612Y04317-01</td>
-                        </tr>
-                        <!-- 第7行 -->
-                        <tr class="load-row" data-index="7" data-weight="18.90" data-thickness="7.5" data-steel="Q235B">
-                            <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第7行"></td>
-                            <td class="text-center">7</td>
-                            <td class="text-left">2612Y04317-02</td>
-                            <td class="text-left">PB2612Y04317</td>
-                            <td class="text-left">热轧钢卷</td>
-                            <td class="text-left">Q235B</td>
-                            <td class="text-left"><span class="status-tag confirm">在库</span></td>
-                            <td class="text-left">1780成品库</td>
-                            <td class="text-right">7.5</td>
-                            <td class="text-right">920</td>
-                            <td class="text-left">LC2026121604</td>
-                            <td class="text-left">SO202612160004</td>
-                            <td class="text-left">入库</td>
-                            <td class="text-left">2026-12-16 08:34:39</td>
-                            <td class="text-left empty-cell">—</td>
-                            <td class="text-left">NC2612Y04317-02</td>
-                        </tr>
-                    </tbody>
+                <table class="data-table" id="matTable">
+                    <thead id="matHead"></thead>
+                    <tbody id="matBody"></tbody>
                 </table>
             </div>
         </section>
@@ -1066,336 +957,398 @@
             'use strict';
 
             /* =========================================================
-               当前待上料计划（整页唯一上下文）
+               数据：材料列表（在库） / 已上料
                ========================================================= */
+            var MATERIALS = [
+                {no:'2612Y01312-04',slab:'PB2612Y01312',name:'热轧钢卷',steel:'Q235B',status:'在库',area:'1780成品库',thick:'11.5',width:'1010',heat:'LC2026121601',order:'SO202612160001',type:'入库',inTime:'2026-12-16 08:33:53',outTime:'—',nc:'NC2612Y01312-04',weight:22.35},
+                {no:'2612Y01312-05',slab:'PB2612Y01312',name:'热轧钢卷',steel:'Q235B',status:'在库',area:'1780成品库',thick:'11.5',width:'1010',heat:'LC2026121601',order:'SO202612160001',type:'入库',inTime:'2026-12-16 08:33:53',outTime:'—',nc:'NC2612Y01312-05',weight:21.80},
+                {no:'2612Y01432-01',slab:'PB2612Y01432',name:'热轧钢卷',steel:'Q235B',status:'在库',area:'1780成品库',thick:'7.5', width:'1010',heat:'LC2026121602',order:'SO202612160002',type:'入库',inTime:'2026-12-16 08:34:57',outTime:'—',nc:'NC2612Y01432-01',weight:18.60},
+                {no:'2612Y04307-01',slab:'PB2612Y04307',name:'热轧钢卷',steel:'Q235B',status:'在库',area:'1780成品库',thick:'7.5', width:'920', heat:'LC2026121603',order:'SO202612160003',type:'入库',inTime:'2026-12-16 08:34:39',outTime:'—',nc:'NC2612Y04307-01',weight:19.25},
+                {no:'2612Y04314-01',slab:'PB2612Y04317',name:'热轧钢卷',steel:'Q235B',status:'在库',area:'1780成品库',thick:'7.5', width:'920', heat:'LC2026121604',order:'SO202612160004',type:'入库',inTime:'2026-12-16 08:34:39',outTime:'—',nc:'NC2612Y04314-01',weight:20.10},
+                {no:'2612Y04317-01',slab:'PB2612Y04317',name:'热轧钢卷',steel:'Q235B',status:'在库',area:'1780成品库',thick:'7.5', width:'920', heat:'LC2026121604',order:'SO202612160004',type:'入库',inTime:'2026-12-16 08:34:39',outTime:'—',nc:'NC2612Y04317-01',weight:19.75},
+                {no:'2612Y04317-02',slab:'PB2612Y04317',name:'热轧钢卷',steel:'Q235B',status:'在库',area:'1780成品库',thick:'7.5', width:'920', heat:'LC2026121604',order:'SO202612160004',type:'入库',inTime:'2026-12-16 08:34:39',outTime:'—',nc:'NC2612Y04317-02',weight:18.90}
+            ];
+            var LOADED = [];   // 已上料：{...material, loadTime, loadWeight, remainWeight, plan}
+
             var activePlan = null;
             var loadedWeight = {};   // 计划号 -> 已上料重量(t)
+            var matTab = 'list';
 
-            var selectAllCheckbox = document.getElementById('selectAllLoad');
-            var rowCheckboxes = function () {
-                return Array.prototype.slice.call(document.querySelectorAll('.row-checkbox'));
-            };
-            var r2 = function (n) { return Math.round(n * 100) / 100; };
+            var r2 = function(n){ return Math.round(n*100)/100; };
+            var $ = function(id){ return document.getElementById(id); };
+            var rowCheckboxes = function(){ return Array.prototype.slice.call(document.querySelectorAll('#matBody .row-checkbox')); };
 
-            /* ---------- 全选 / 行选 ---------- */
-            if (selectAllCheckbox) {
-                selectAllCheckbox.addEventListener('change', function(e) {
-                    rowCheckboxes().forEach(function(cb) {
-                        cb.checked = e.target.checked;
-                        var tr = cb.closest('tr');
-                        if (tr) tr.classList.toggle('selected', e.target.checked);
-                    });
-                });
-            }
-
-            document.querySelectorAll('.row-checkbox').forEach(function(cb) {
-                cb.addEventListener('change', function(e) {
-                    var tr = e.target.closest('tr');
-                    if (tr) tr.classList.toggle('selected', e.target.checked);
-                    syncSelectAll();
+            /* =========================================================
+               Tab 切换
+               ========================================================= */
+            document.querySelectorAll('.mat-tab').forEach(function(t){
+                t.addEventListener('click', function(){
+                    document.querySelectorAll('.mat-tab').forEach(function(x){ x.classList.remove('is-active'); });
+                    t.classList.add('is-active');
+                    matTab = t.getAttribute('data-tab');
+                    $('batchLoadBtn').style.display = matTab === 'list' ? '' : 'none';
+                    $('batchUndoBtn').style.display = matTab === 'loaded' ? '' : 'none';
+                    renderMat();
                 });
             });
 
-            function syncSelectAll() {
-                if (!selectAllCheckbox) return;
-                var all = rowCheckboxes();
-                var on = all.filter(function(c) { return c.checked; }).length;
-                selectAllCheckbox.checked = on > 0 && on === all.length;
-                selectAllCheckbox.indeterminate = on > 0 && on < all.length;
+            /* =========================================================
+               材料表格渲染
+               ========================================================= */
+            var COLS_LIST = [
+                ['','col-checkbox text-center'],['序号','col-no text-center'],['材料号','col-material text-left'],
+                ['板坯号','col-batch text-left'],['物料名称','col-material text-left'],['钢种','col-steel text-left'],
+                ['状态','col-status text-left'],['区域','col-wh text-left'],['实际厚度','col-thick text-right'],
+                ['实际宽度','col-width text-right'],['炉次号','col-batch text-left'],['销售订单号','col-out text-left'],
+                ['出入库类型','col-status text-left'],['入库时间','col-time text-left'],['出库时间','col-time text-left'],
+                ['NC物料编码','col-material text-left']
+            ];
+            var COLS_LOADED = [
+                ['','col-checkbox text-center'],['序号','col-no text-center'],['材料号','col-material text-left'],
+                ['板坯号','col-batch text-left'],['物料名称','col-material text-left'],['钢种','col-steel text-left'],
+                ['状态','col-status text-left'],['区域','col-wh text-left'],['实际厚度','col-thick text-right'],
+                ['实际宽度','col-width text-right'],['炉次号','col-batch text-left'],['销售订单号','col-out text-left'],
+                ['上料时间','col-time text-left'],['上料重量','col-thick text-right'],['剩余重量','col-thick text-right'],
+                ['操作','col-status text-center']
+            ];
+
+            function renderMat(){
+                var cols = matTab === 'list' ? COLS_LIST : COLS_LOADED;
+                var rows = matTab === 'list' ? MATERIALS : LOADED;
+
+                $('matHead').innerHTML = '<tr>' + cols.map(function(c, i){
+                    if(i === 0) return '<th class="col-checkbox text-center"><input type="checkbox" class="table-checkbox" id="selectAllLoad" aria-label="全选"></th>';
+                    return '<th class="' + c[1] + '">' + c[0] + '</th>';
+                }).join('') + '</tr>';
+
+                if(!rows.length){
+                    $('matBody').innerHTML = '<tr><td colspan="' + cols.length + '"><div class="mat-empty">' +
+                        (matTab === 'list' ? '暂无可上料材料' : '暂无已上料记录，请在「材料列表」中勾选材料后点击「批量上料」') +
+                        '</div></td></tr>';
+                }else{
+                    $('matBody').innerHTML = rows.map(function(r, i){
+                        var cells = '<td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" data-no="' + r.no + '" aria-label="选择第' + (i+1) + '行"></td>' +
+                            '<td class="text-center">' + (i+1) + '</td>' +
+                            '<td class="text-left">' + r.no + '</td>' +
+                            '<td class="text-left">' + r.slab + '</td>' +
+                            '<td class="text-left">' + r.name + '</td>' +
+                            '<td class="text-left">' + r.steel + '</td>' +
+                            '<td class="text-left"><span class="status-tag confirm">' + (matTab === 'list' ? r.status : '已上料') + '</span></td>' +
+                            '<td class="text-left">' + r.area + '</td>' +
+                            '<td class="text-right">' + r.thick + '</td>' +
+                            '<td class="text-right">' + r.width + '</td>' +
+                            '<td class="text-left">' + r.heat + '</td>' +
+                            '<td class="text-left">' + r.order + '</td>';
+                        if(matTab === 'list'){
+                            cells += '<td class="text-left">' + r.type + '</td>' +
+                                '<td class="text-left">' + r.inTime + '</td>' +
+                                '<td class="text-left empty-cell">' + r.outTime + '</td>' +
+                                '<td class="text-left">' + r.nc + '</td>';
+                        }else{
+                            cells += '<td class="text-left">' + r.loadTime + '</td>' +
+                                '<td class="text-right">' + r.loadWeight.toFixed(2) + '</td>' +
+                                '<td class="text-right">' + r.remainWeight.toFixed(2) + '</td>' +
+                                '<td class="text-center"><span class="table-action-link mat-undo" data-no="' + r.no + '">撤销</span></td>';
+                        }
+                        return '<tr class="load-row" data-no="' + r.no + '">' + cells + '</tr>';
+                    }).join('');
+                }
+
+                $('cntList').textContent = MATERIALS.length;
+                $('cntLoaded').textContent = LOADED.length;
+                bindMatEvents();
+            }
+
+            function bindMatEvents(){
+                var all = $('selectAllLoad');
+                if(all) all.addEventListener('change', function(e){
+                    rowCheckboxes().forEach(function(cb){
+                        cb.checked = e.target.checked;
+                        cb.closest('tr').classList.toggle('selected', e.target.checked);
+                    });
+                });
+                rowCheckboxes().forEach(function(cb){
+                    cb.addEventListener('change', function(e){
+                        cb.closest('tr').classList.toggle('selected', e.target.checked);
+                        syncSelectAll();
+                    });
+                });
+                document.querySelectorAll('.mat-undo').forEach(function(a){
+                    a.addEventListener('click', function(){ undoLoad([a.getAttribute('data-no')]); });
+                });
+            }
+
+            function syncSelectAll(){
+                var all = $('selectAllLoad');
+                if(!all) return;
+                var cbs = rowCheckboxes();
+                var on = cbs.filter(function(c){ return c.checked; }).length;
+                all.checked = on > 0 && on === cbs.length;
+                all.indeterminate = on > 0 && on < cbs.length;
             }
 
             /* =========================================================
-               计划列表：点击「筛选」→ 设为当前待上料计划
+               撤销上料：材料回到材料列表，计划剩余重量回滚
                ========================================================= */
-            document.querySelectorAll('.plan-filter-link').forEach(function(link) {
-                link.addEventListener('click', function(e) {
+            function undoLoad(nos){
+                if(!nos.length){ alert('请先勾选要撤销的材料'); return; }
+                var back = 0;
+                nos.forEach(function(no){
+                    var i = LOADED.findIndex(function(x){ return x.no === no; });
+                    if(i < 0) return;
+                    var m = LOADED.splice(i, 1)[0];
+                    loadedWeight[m.plan] = r2((loadedWeight[m.plan] || 0) - m.loadWeight);
+                    if(loadedWeight[m.plan] < 0) loadedWeight[m.plan] = 0;
+                    back += m.loadWeight;
+                    MATERIALS.unshift({
+                        no:m.no, slab:m.slab, name:m.name, steel:m.steel, status:'在库', area:m.area,
+                        thick:m.thick, width:m.width, heat:m.heat, order:m.order, type:m.type,
+                        inTime:m.inTime, outTime:'—', nc:m.nc, weight:m.weight
+                    });
+                });
+                renderMat();
+                renderPlanWeights();
+                alert('已撤销 ' + nos.length + ' 条上料，回滚重量 ' + r2(back).toFixed(2) + ' t');
+            }
+
+            $('batchUndoBtn').addEventListener('click', function(){
+                var nos = rowCheckboxes().filter(function(c){ return c.checked; })
+                                         .map(function(c){ return c.getAttribute('data-no'); });
+                undoLoad(nos);
+            });
+
+            /* =========================================================
+               计划列表
+               ========================================================= */
+            document.querySelectorAll('.plan-filter-link').forEach(function(link){
+                link.addEventListener('click', function(e){
                     e.preventDefault();
                     var tr = link.closest('tr');
-                    if (tr) setActivePlan(tr);
+                    if(tr) setActivePlan(tr);
                 });
             });
 
-            function setActivePlan(tr) {
-                document.querySelectorAll('.plan-row').forEach(function(r) {
-                    r.classList.remove('is-active');
-                });
+            function setActivePlan(tr){
+                document.querySelectorAll('.plan-row').forEach(function(r){ r.classList.remove('is-active'); });
                 tr.classList.add('is-active');
-
                 activePlan = {
-                    plan:       tr.getAttribute('data-plan'),
-                    batch:      tr.getAttribute('data-batch'),
-                    machine:    tr.getAttribute('data-machine'),
-                    diameter:   tr.getAttribute('data-diameter'),
-                    length:     tr.getAttribute('data-length'),
-                    count:      parseInt(tr.getAttribute('data-count'), 10) || 0,
-                    thickness:  tr.getAttribute('data-thickness'),
-                    steel:      tr.getAttribute('data-steel'),
-                    planWeight: parseFloat(tr.getAttribute('data-plan-weight')) || 0
+                    plan: tr.getAttribute('data-plan'), batch: tr.getAttribute('data-batch'),
+                    machine: tr.getAttribute('data-machine'), diameter: tr.getAttribute('data-diameter'),
+                    length: tr.getAttribute('data-length'), count: parseInt(tr.getAttribute('data-count'),10)||0,
+                    thickness: tr.getAttribute('data-thickness'), steel: tr.getAttribute('data-steel'),
+                    planWeight: parseFloat(tr.getAttribute('data-plan-weight'))||0
                 };
-
-                tr.setAttribute('data-status', 'pending');
+                tr.setAttribute('data-status','pending');
                 var tag = tr.querySelector('.status-tag');
-                if (tag) { tag.className = 'status-tag pending'; tag.textContent = '待上料'; }
-
-                var t = document.getElementById('invFilterThickness');
-                var st = document.getElementById('invFilterSteel');
-                if (t) t.value = activePlan.thickness;
-                if (st) st.value = activePlan.steel;
-
-                renderContext();
-                renderPlanWeights();
-                renderOutput();
+                if(tag){ tag.className='status-tag pending'; tag.textContent='待上料'; }
+                if($('invFilterThickness')) $('invFilterThickness').value = activePlan.thickness;
+                if($('invFilterSteel')) $('invFilterSteel').value = activePlan.steel;
+                renderContext(); renderPlanWeights(); renderOutput();
             }
 
-            /* ---------- 剩余重量 = 计划重量 - 已上料重量 ---------- */
-            function remainOf(planNo, planWeight) {
-                return r2(planWeight - (loadedWeight[planNo] || 0));
-            }
+            function remainOf(planNo, planWeight){ return r2(planWeight - (loadedWeight[planNo]||0)); }
 
-            function renderPlanWeights() {
-                document.querySelectorAll('.plan-row').forEach(function(tr) {
+            function renderPlanWeights(){
+                document.querySelectorAll('.plan-row').forEach(function(tr){
                     var no = tr.getAttribute('data-plan');
-                    var pw = parseFloat(tr.getAttribute('data-plan-weight')) || 0;
+                    var pw = parseFloat(tr.getAttribute('data-plan-weight'))||0;
                     var left = remainOf(no, pw);
                     var cell = tr.querySelector('.w-left');
-                    if (!cell) return;
+                    if(!cell) return;
                     cell.textContent = left.toFixed(2);
                     cell.classList.toggle('is-over', left < 0);
                 });
             }
 
-            /* ---------- 上下文条 ---------- */
-            function renderContext() {
-                ['ctxMaterial', 'ctxOutput'].forEach(function(id) {
-                    var el = document.getElementById(id);
-                    if (!el) return;
+            function renderContext(){
+                ['ctxMaterial','ctxOutput'].forEach(function(id){
+                    var el = $(id); if(!el) return;
                     var body = el.querySelector('.pc-body');
-                    if (!activePlan) {
+                    if(!activePlan){
                         el.classList.add('is-empty');
                         body.textContent = '未选择，请在上方计划列表点击「筛选」';
                         return;
                     }
                     el.classList.remove('is-empty');
                     body.innerHTML =
-                        '<span class="pc-item"><b>' + activePlan.plan + '</b></span>' +
-                        '<span class="pc-sep">|</span>' +
-                        '<span class="pc-item">' + activePlan.machine + '</span>' +
-                        '<span class="pc-sep">|</span>' +
-                        '<span class="pc-item">' + activePlan.diameter + ' &times; ' + activePlan.length + ' mm</span>' +
-                        '<span class="pc-sep">|</span>' +
-                        '<span class="pc-item">' + activePlan.steel + ' &middot; ' + activePlan.thickness + ' mm</span>' +
-                        '<span class="pc-sep">|</span>' +
-                        '<span class="pc-item">批次 ' + activePlan.batch + '</span>' +
+                        '<span class="pc-item"><b>'+activePlan.plan+'</b></span><span class="pc-sep">|</span>' +
+                        '<span class="pc-item">'+activePlan.machine+'</span><span class="pc-sep">|</span>' +
+                        '<span class="pc-item">'+activePlan.diameter+' &times; '+activePlan.length+' mm</span><span class="pc-sep">|</span>' +
+                        '<span class="pc-item">'+activePlan.steel+' &middot; '+activePlan.thickness+' mm</span><span class="pc-sep">|</span>' +
+                        '<span class="pc-item">批次 '+activePlan.batch+'</span>' +
                         '<span class="pc-warn">下方数据均归属此计划</span>';
                 });
             }
 
             /* =========================================================
-               铸管产出（按当前计划渲染）
+               铸管产出
                ========================================================= */
             var OUTPUT_SEED = {
-                '20ZK202612160001': [
-                    { no: 'GG202612160001-01', material: '2612Y01312-04', time: '2026-12-16 09:12:30', status: 'done' },
-                    { no: 'GG202612160001-02', material: '2612Y01312-04', time: '2026-12-16 09:41:08', status: 'done' },
-                    { no: 'GG202612160001-03', material: '2612Y01312-05', time: '2026-12-16 10:07:52', status: 'wip' }
+                '20ZK202612160001':[
+                    {no:'GG202612160001-01',material:'2612Y01312-04',time:'2026-12-16 09:12:30',status:'done'},
+                    {no:'GG202612160001-02',material:'2612Y01312-04',time:'2026-12-16 09:41:08',status:'done'},
+                    {no:'GG202612160001-03',material:'2612Y01312-05',time:'2026-12-16 10:07:52',status:'wip'}
                 ],
-                '20ZK202612160003': [
-                    { no: 'GG202612160003-01', material: '2612Y01432-01', time: '2026-12-16 08:55:11', status: 'done' }
+                '20ZK202612160003':[
+                    {no:'GG202612160003-01',material:'2612Y01432-01',time:'2026-12-16 08:55:11',status:'done'}
                 ]
             };
-            var OUT_STATUS = { done: ['done', '已产出'], wip: ['loading', '在制'] };
+            var OUT_STATUS = {done:['done','已产出'], wip:['loading','在制']};
 
-            function setOutStats(plan, done, wip) {
-                var p = document.getElementById('outPlanCount');
-                var d = document.getElementById('outDoneCount');
-                var w = document.getElementById('outWipCount');
-                if (p) p.textContent = plan;
-                if (d) d.textContent = done;
-                if (w) w.textContent = wip;
+            function setOutStats(p,d,w){
+                if($('outPlanCount')) $('outPlanCount').textContent = p;
+                if($('outDoneCount')) $('outDoneCount').textContent = d;
+                if($('outWipCount'))  $('outWipCount').textContent  = w;
             }
 
-            function renderOutput() {
-                var body = document.getElementById('outputBody');
-                if (!body) return;
-
-                if (!activePlan) {
+            function renderOutput(){
+                var body = $('outputBody'); if(!body) return;
+                if(!activePlan){
                     body.innerHTML = '<tr><td colspan="8"><div class="output-empty">请先在上方计划列表点击「筛选」选择待上料计划</div></td></tr>';
-                    setOutStats(0, 0, 0);
-                    return;
+                    setOutStats(0,0,0); return;
                 }
-
                 var rows = OUTPUT_SEED[activePlan.plan] || [];
-                if (!rows.length) {
+                if(!rows.length){
                     body.innerHTML = '<tr><td colspan="8"><div class="output-empty">该计划暂无产出记录，点击右上角「登记产出」新增</div></td></tr>';
-                    setOutStats(activePlan.count, 0, 0);
-                    return;
+                    setOutStats(activePlan.count,0,0); return;
                 }
-
-                body.innerHTML = rows.map(function(r, i) {
-                    var s = OUT_STATUS[r.status] || ['done', '已产出'];
-                    return '<tr>' +
-                        '<td class="text-center">' + (i + 1) + '</td>' +
-                        '<td class="text-left">' + r.no + '</td>' +
-                        '<td class="text-right">' + activePlan.diameter + '</td>' +
-                        '<td class="text-right">' + activePlan.length + '</td>' +
-                        '<td class="text-left">' + activePlan.steel + '</td>' +
-                        '<td class="text-left">' + r.material + '</td>' +
-                        '<td class="text-left">' + r.time + '</td>' +
-                        '<td class="text-left"><span class="status-tag ' + s[0] + '">' + s[1] + '</span></td>' +
-                        '</tr>';
+                body.innerHTML = rows.map(function(r,i){
+                    var s = OUT_STATUS[r.status]||['done','已产出'];
+                    return '<tr><td class="text-center">'+(i+1)+'</td><td class="text-left">'+r.no+'</td>' +
+                        '<td class="text-right">'+activePlan.diameter+'</td><td class="text-right">'+activePlan.length+'</td>' +
+                        '<td class="text-left">'+activePlan.steel+'</td><td class="text-left">'+r.material+'</td>' +
+                        '<td class="text-left">'+r.time+'</td>' +
+                        '<td class="text-left"><span class="status-tag '+s[0]+'">'+s[1]+'</span></td></tr>';
                 }).join('');
-
-                var done = rows.filter(function(r) { return r.status === 'done'; }).length;
-                var wip  = rows.filter(function(r) { return r.status === 'wip'; }).length;
-                setOutStats(activePlan.count, done, wip);
+                setOutStats(activePlan.count,
+                    rows.filter(function(r){return r.status==='done';}).length,
+                    rows.filter(function(r){return r.status==='wip';}).length);
             }
 
-            var btnReg = document.getElementById('btnRegisterOutput');
-            if (btnReg) {
-                btnReg.addEventListener('click', function() {
-                    if (!activePlan) { alert('请先选择待上料计划'); return; }
-                    alert('原型演示：登记 ' + activePlan.plan + ' 的铸管产出');
-                });
-            }
+            if($('btnRegisterOutput')) $('btnRegisterOutput').addEventListener('click', function(){
+                if(!activePlan){ alert('请先选择待上料计划'); return; }
+                alert('原型演示：登记 ' + activePlan.plan + ' 的铸管产出');
+            });
 
             /* =========================================================
                批量上料弹窗
                ========================================================= */
-            var batchLoadBtn = document.getElementById('batchLoadBtn');
-            var batchLoadModal = document.getElementById('batchLoadModal');
-            var batchLoadClose = document.getElementById('batchLoadClose');
-            var batchLoadCancel = document.getElementById('batchLoadCancel');
-            var batchLoadConfirm = document.getElementById('batchLoadConfirm');
-            var batchLoadContent = document.getElementById('batchLoadContent');
-            var batchLoadSummary = document.getElementById('batchLoadSummary');
-            var batchLoadTotal = document.getElementById('batchLoadTotal');
-            var batchPlanRemain = document.getElementById('batchPlanRemain');
-            var batchOverWeight = document.getElementById('batchOverWeight');
+            var batchLoadModal=$('batchLoadModal'), batchLoadContent=$('batchLoadContent'),
+                batchLoadSummary=$('batchLoadSummary'), batchLoadTotal=$('batchLoadTotal'),
+                batchPlanRemain=$('batchPlanRemain'), batchOverWeight=$('batchOverWeight'),
+                batchLoadConfirm=$('batchLoadConfirm');
 
-            function weightOfRow(tr) {
-                return parseFloat(tr.getAttribute('data-weight')) || 0;
-            }
-
-            function buildBatchLoadTable(rows) {
-                if (!rows.length) {
-                    return '<div class="modal-empty">暂未选择材料，请先在上料材料列表中勾选需要上料的钢卷。</div>';
-                }
+            function buildBatchLoadTable(rows){
+                if(!rows.length) return '<div class="modal-empty">暂未选择材料，请先在材料列表中勾选需要上料的钢卷。</div>';
                 var html = '<table class="modal-table"><thead><tr>' +
                     '<th style="text-align:center;">序号</th><th>材料号</th><th>板坯号</th><th>钢种</th>' +
                     '<th style="text-align:right;">厚度</th><th style="text-align:right;">宽度</th>' +
-                    '<th style="text-align:right;">重量(t)</th><th style="text-align:right;">剩余重量(t)</th>' +
-                    '</tr></thead><tbody>';
-                rows.forEach(function(tr, i) {
-                    var cells = tr.querySelectorAll('td');
-                    var weight = weightOfRow(tr).toFixed(2);
-                    html += '<tr>' +
-                        '<td style="text-align:center;">' + (i + 1) + '</td>' +
-                        '<td>' + cells[2].textContent.trim() + '</td>' +
-                        '<td>' + cells[3].textContent.trim() + '</td>' +
-                        '<td>' + cells[5].textContent.trim() + '</td>' +
-                        '<td style="text-align:right;">' + (tr.getAttribute('data-thickness') || '') + '</td>' +
-                        '<td style="text-align:right;">' + cells[9].textContent.trim() + '</td>' +
-                        '<td style="text-align:right;">' + weight + '</td>' +
-                        '<td style="text-align:right;"><input type="number" min="0" step="0.01" class="modal-input batch-load-weight" value="0" data-weight="' + weight + '"></td>' +
-                        '</tr>';
+                    '<th style="text-align:right;">重量(t)</th><th style="text-align:right;">剩余重量(t)</th></tr></thead><tbody>';
+                rows.forEach(function(r,i){
+                    html += '<tr><td style="text-align:center;">'+(i+1)+'</td><td>'+r.no+'</td><td>'+r.slab+'</td>' +
+                        '<td>'+r.steel+'</td><td style="text-align:right;">'+r.thick+'</td>' +
+                        '<td style="text-align:right;">'+r.width+'</td><td style="text-align:right;">'+r.weight.toFixed(2)+'</td>' +
+                        '<td style="text-align:right;"><input type="number" min="0" step="0.01" class="modal-input batch-load-weight" value="0" data-weight="'+r.weight.toFixed(2)+'"></td></tr>';
                 });
                 return html + '</tbody></table>';
             }
 
-            /* 本次上料总重量 = Σ(钢卷重量 - 剩余重量) */
-            function currentLoadTotal() {
-                var total = 0, remaining = 0;
-                document.querySelectorAll('.batch-load-weight').forEach(function(inp) {
-                    var v = parseFloat(inp.value);
-                    var ow = parseFloat(inp.getAttribute('data-weight'));
-                    if (!isNaN(ow)) {
-                        if (!isNaN(v) && v >= 0) total += (ow - v);
-                        remaining += (isNaN(v) ? 0 : v);
-                    }
+            function currentLoadTotal(){
+                var total=0, remaining=0;
+                document.querySelectorAll('.batch-load-weight').forEach(function(inp){
+                    var v=parseFloat(inp.value), ow=parseFloat(inp.getAttribute('data-weight'));
+                    if(!isNaN(ow)){ if(!isNaN(v)&&v>=0) total+=(ow-v); remaining+=(isNaN(v)?0:v); }
                 });
-                return { total: r2(total), remaining: r2(remaining) };
+                return {total:r2(total), remaining:r2(remaining)};
             }
 
-            function updateBatchTotal() {
+            function updateBatchTotal(){
                 var calc = currentLoadTotal();
                 var planLeft = activePlan ? remainOf(activePlan.plan, activePlan.planWeight) : 0;
+                if(batchLoadTotal) batchLoadTotal.textContent = calc.total.toFixed(2);
+                if(batchPlanRemain) batchPlanRemain.textContent = planLeft.toFixed(2);
+                if($('batchLoadRemaining')) $('batchLoadRemaining').textContent = calc.remaining.toFixed(2);
 
-                if (batchLoadTotal) batchLoadTotal.textContent = calc.total.toFixed(2);
-                if (batchPlanRemain) batchPlanRemain.textContent = planLeft.toFixed(2);
-                var r = document.getElementById('batchLoadRemaining');
-                if (r) r.textContent = calc.remaining.toFixed(2);
-
-                /* 超重校验 */
-                var over = r2(calc.total - planLeft);
-                var isOver = over > 0;
-                if (batchLoadTotal) batchLoadTotal.classList.toggle('is-over', isOver);
-
-                if (batchOverWeight) {
-                    if (isOver) {
+                var over = r2(calc.total - planLeft), isOver = over > 0;
+                if(batchLoadTotal) batchLoadTotal.classList.toggle('is-over', isOver);
+                if(batchOverWeight){
+                    if(isOver){
                         batchOverWeight.classList.add('show');
-                        batchOverWeight.innerHTML =
-                            '本次上料总重量 <b>' + calc.total.toFixed(2) + ' t</b> 超出计划剩余重量 ' +
-                            '<b>' + planLeft.toFixed(2) + ' t</b>，超重 <b>' + over.toFixed(2) + ' t</b>。' +
-                            '请减少上料钢卷数量或调整剩余重量后再提交。';
-                    } else {
+                        batchOverWeight.innerHTML = '本次上料总重量 <b>'+calc.total.toFixed(2)+' t</b> 超出计划剩余重量 <b>'+
+                            planLeft.toFixed(2)+' t</b>，超重 <b>'+over.toFixed(2)+' t</b>。请减少上料钢卷数量或调整剩余重量后再提交。';
+                    }else{
                         batchOverWeight.classList.remove('show');
                         batchOverWeight.innerHTML = '';
                     }
                 }
-                if (batchLoadConfirm) batchLoadConfirm.disabled = isOver;
+                if(batchLoadConfirm) batchLoadConfirm.disabled = isOver;
             }
 
-            function openBatchLoadModal() {
-                if (!activePlan) {
-                    alert('请先在上方计划列表点击「筛选」选择待上料计划');
-                    return;
-                }
-                var rows = rowCheckboxes().filter(function(cb) { return cb.checked; })
-                                          .map(function(cb) { return cb.closest('tr'); });
+            function openBatchLoadModal(){
+                if(!activePlan){ alert('请先在上方计划列表点击「筛选」选择待上料计划'); return; }
+                var nos = rowCheckboxes().filter(function(c){return c.checked;}).map(function(c){return c.getAttribute('data-no');});
+                var rows = MATERIALS.filter(function(m){ return nos.indexOf(m.no) > -1; });
                 batchLoadContent.innerHTML = buildBatchLoadTable(rows);
                 var has = rows.length > 0;
                 batchLoadSummary.style.display = has ? 'flex' : 'none';
-                if (has) {
+                if(has){
                     updateBatchTotal();
-                    document.querySelectorAll('.batch-load-weight').forEach(function(inp) {
+                    document.querySelectorAll('.batch-load-weight').forEach(function(inp){
                         inp.addEventListener('input', updateBatchTotal);
                     });
-                } else if (batchOverWeight) {
-                    batchOverWeight.classList.remove('show');
-                }
+                }else if(batchOverWeight){ batchOverWeight.classList.remove('show'); }
                 batchLoadModal.classList.add('show');
-                batchLoadModal.setAttribute('aria-hidden', 'false');
+                batchLoadModal.setAttribute('aria-hidden','false');
             }
 
-            function closeBatchLoadModal() {
+            function closeBatchLoadModal(){
                 batchLoadModal.classList.remove('show');
-                batchLoadModal.setAttribute('aria-hidden', 'true');
+                batchLoadModal.setAttribute('aria-hidden','true');
             }
 
-            if (batchLoadBtn) batchLoadBtn.addEventListener('click', openBatchLoadModal);
-            if (batchLoadClose) batchLoadClose.addEventListener('click', closeBatchLoadModal);
-            if (batchLoadCancel) batchLoadCancel.addEventListener('click', closeBatchLoadModal);
-            if (batchLoadModal) batchLoadModal.addEventListener('click', function(e) {
-                if (e.target === batchLoadModal) closeBatchLoadModal();
+            $('batchLoadBtn').addEventListener('click', openBatchLoadModal);
+            $('batchLoadClose').addEventListener('click', closeBatchLoadModal);
+            $('batchLoadCancel').addEventListener('click', closeBatchLoadModal);
+            batchLoadModal.addEventListener('click', function(e){ if(e.target===batchLoadModal) closeBatchLoadModal(); });
+
+            /* 确认上料：材料移入「已上料」，扣减计划剩余重量 */
+            batchLoadConfirm.addEventListener('click', function(){
+                if(batchLoadConfirm.disabled || !activePlan) return;
+                var calc = currentLoadTotal();
+                if(calc.total <= 0){ alert('本次上料总重量为 0，请调整剩余重量'); return; }
+
+                var inputs = document.querySelectorAll('.batch-load-weight');
+                var nos = rowCheckboxes().filter(function(c){return c.checked;}).map(function(c){return c.getAttribute('data-no');});
+                var now = nowStr();
+
+                nos.forEach(function(no, i){
+                    var idx = MATERIALS.findIndex(function(m){ return m.no === no; });
+                    if(idx < 0) return;
+                    var m = MATERIALS.splice(idx, 1)[0];
+                    var rem = inputs[i] ? (parseFloat(inputs[i].value)||0) : 0;
+                    LOADED.unshift(Object.assign({}, m, {
+                        loadTime: now,
+                        loadWeight: r2(m.weight - rem),
+                        remainWeight: r2(rem),
+                        plan: activePlan.plan
+                    }));
+                });
+
+                loadedWeight[activePlan.plan] = r2((loadedWeight[activePlan.plan]||0) + calc.total);
+                renderMat();
+                renderPlanWeights();
+                closeBatchLoadModal();
+                alert('上料成功：计划 '+activePlan.plan+' 本次上料 '+calc.total.toFixed(2)+' t，剩余重量 '+
+                      remainOf(activePlan.plan, activePlan.planWeight).toFixed(2)+' t');
             });
 
-            /* 确认上料：从计划剩余重量中扣减本次上料总重量 */
-            if (batchLoadConfirm) {
-                batchLoadConfirm.addEventListener('click', function() {
-                    if (batchLoadConfirm.disabled || !activePlan) return;
-                    var calc = currentLoadTotal();
-                    if (calc.total <= 0) { alert('本次上料总重量为 0，请调整剩余重量'); return; }
-
-                    loadedWeight[activePlan.plan] = r2((loadedWeight[activePlan.plan] || 0) + calc.total);
-
-                    renderPlanWeights();
-                    closeBatchLoadModal();
-                    alert('上料成功：计划 ' + activePlan.plan + ' 本次上料 ' + calc.total.toFixed(2) +
-                          ' t，剩余重量 ' + remainOf(activePlan.plan, activePlan.planWeight).toFixed(2) + ' t');
-                });
+            function nowStr(){
+                var d=new Date(), p=function(n){return String(n).padStart(2,'0');};
+                return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
             }
 
             /* 初始化 */
+            renderMat();
             renderContext();
             renderPlanWeights();
             renderOutput();
