@@ -637,6 +637,12 @@
 
         /* ===== 铸管产出 ===== */
         .output-empty { padding: 32px 0; text-align: center; color: #909399; font-size: 13px; }
+        .output-tip {
+            margin: 0 0 10px; padding: 8px 14px;
+            background-color: #F5F7FA; border: 1px solid #E4E7ED; border-radius: 6px;
+            font-size: 13px; color: #606266;
+        }
+        .output-tip b { color: #4080FF; font-weight: 600; font-variant-numeric: tabular-nums; }
 
         /* ===== 计划重量 / 剩余重量 ===== */
         .plan-row .w-plan, .plan-row .w-left, .plan-row .w-pipe { font-variant-numeric: tabular-nums; }
@@ -900,6 +906,8 @@
                 <span class="pc-label">当前待上料计划</span>
                 <span class="pc-body">未选择，请在上方计划列表点击「筛选」</span>
             </div>
+
+            <div class="output-tip" id="outputTip"></div>
 
             <div class="table-container">
                 <table class="data-table">
@@ -1174,37 +1182,63 @@
             /* =========================================================
                铸管产出
                ========================================================= */
-            var OUTPUT_SEED = {
-                '20ZK202612160001':[
-                    {no:'GG202612160001-01',material:'2612Y01312-04',time:'2026-12-16 09:12:30',status:'done'},
-                    {no:'GG202612160001-02',material:'2612Y01312-04',time:'2026-12-16 09:41:08',status:'done'},
-                    {no:'GG202612160001-03',material:'2612Y01312-05',time:'2026-12-16 10:07:52',status:'wip'}
-                ],
-                '20ZK202612160003':[
-                    {no:'GG202612160003-01',material:'2612Y01432-01',time:'2026-12-16 08:55:11',status:'done'}
-                ]
-            };
+            /* 单支重量(t) = π × (直径 - 壁厚) × 壁厚 × 长度 × 7.85e-6 */
+            function pipeWeight(plan){
+                var d = parseFloat(String(plan.diameter).replace(/[^0-9.]/g,'')) || 0;
+                var t = parseFloat(plan.thickness) || 0;
+                var l = parseFloat(plan.length) || 0;
+                return Math.PI * (d - t) * t * l * 7.85e-6 / 1000;
+            }
+
+            /* 已产出支数 = floor(已上料重量 / 单支重量)，上限为计划支数 */
+            function producedCount(plan){
+                var pw = pipeWeight(plan);
+                if(pw <= 0) return 0;
+                return Math.min(plan.count, Math.floor((loadedWeight[plan.plan] || 0) / pw));
+            }
+
             var OUT_STATUS = {done:['done','已产出'], wip:['loading','在制']};
 
             function renderOutput(){
                 var body = $('outputBody'); if(!body) return;
+
                 if(!activePlan){
                     body.innerHTML = '<tr><td colspan="7"><div class="output-empty">请先在上方计划列表点击「筛选」选择待上料计划</div></td></tr>';
                     return;
                 }
-                var rows = OUTPUT_SEED[activePlan.plan] || [];
-                if(!rows.length){
-                    body.innerHTML = '<tr><td colspan="7"><div class="output-empty">该计划暂无产出记录，点击右上角「登记产出」新增</div></td></tr>';
+
+                /* 计划编制后即生成全部支数的铸管记录，初始均为「在制」 */
+                var total = activePlan.count;
+                var done  = producedCount(activePlan);
+                var pw    = pipeWeight(activePlan);
+
+                if(!total){
+                    body.innerHTML = '<tr><td colspan="7"><div class="output-empty">该计划未编制支数，无铸管产出记录</div></td></tr>';
                     return;
                 }
-                body.innerHTML = rows.map(function(r,i){
-                    var s = OUT_STATUS[r.status]||['done','已产出'];
-                    return '<tr><td class="text-center">'+(i+1)+'</td><td class="text-left">'+r.no+'</td>' +
-                        '<td class="text-right">'+activePlan.diameter+'</td><td class="text-right">'+activePlan.length+'</td>' +
-                        '<td class="text-left">'+activePlan.steel+'</td>' +
-                        '<td class="text-left">'+r.time+'</td>' +
-                        '<td class="text-left"><span class="status-tag '+s[0]+'">'+s[1]+'</span></td></tr>';
-                }).join('');
+
+                var html = '';
+                for(var i = 1; i <= total; i++){
+                    var isDone = i <= done;
+                    var st = isDone ? OUT_STATUS.done : OUT_STATUS.wip;
+                    html += '<tr>' +
+                        '<td class="text-center">' + i + '</td>' +
+                        '<td class="text-left">GG' + activePlan.plan + '-' + String(i).padStart(2,'0') + '</td>' +
+                        '<td class="text-right">' + activePlan.diameter + '</td>' +
+                        '<td class="text-right">' + activePlan.length + '</td>' +
+                        '<td class="text-left">' + activePlan.steel + '</td>' +
+                        '<td class="text-left">' + (isDone ? nowStr() : '—') + '</td>' +
+                        '<td class="text-left"><span class="status-tag ' + st[0] + '">' + st[1] + '</span></td>' +
+                        '</tr>';
+                }
+                body.innerHTML = html;
+
+                var tip = $('outputTip');
+                if(tip){
+                    tip.innerHTML = '计划支数 <b>' + total + '</b> 支 · 单支重 <b>' + pw.toFixed(3) +
+                        '</b> t · 已上料 <b>' + (loadedWeight[activePlan.plan] || 0).toFixed(2) +
+                        '</b> t · 已产出 <b>' + done + '</b> 支 / 在制 <b>' + (total - done) + '</b> 支';
+                }
             }
 
             /* =========================================================
