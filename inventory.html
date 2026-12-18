@@ -844,6 +844,7 @@ table.plan td.act{width:52px;text-align:right;}
 
   <!-- ============ 统计 + 批量操作 ============ -->
   <section class="stats">
+    <span class="module-title" id="logicHost" data-logic="iv-stock" style="font-size:14px;font-weight:600;white-space:nowrap;">在库列表</span>
     <div class="stats-metrics">
       <span class="metric"><em>实际重量：</em><b id="mWeight">0.000</b></span>
       <span class="metric"><em>总数：</em><b id="mCount">0</b></span>
@@ -1309,6 +1310,14 @@ document.querySelectorAll('.tab').forEach(tab => {
     state.tab = tab.dataset.tab;
     state.selected.clear();
     state.expanded.clear();
+    var lh = document.getElementById('logicHost');
+    if(lh){
+      var map = {stock:['在库列表','iv-stock'], slit:['已纵剪列表','iv-slit'],
+                 pending:['待入库列表','iv-stock'], outbound:['已出库列表','iv-stock']};
+      var m = map[state.tab] || map.stock;
+      lh.firstChild.textContent = m[0];
+      lh.setAttribute('data-logic', m[1]);
+    }
     render();
   });
 });
@@ -1648,5 +1657,9 @@ render();
 <link rel="stylesheet" href="assets/nav.css">
 <script src="assets/prototypes.js"></script>
 <script src="assets/nav.js" defer></script>
+
+<!-- 原型逻辑说明（可选，加载失败不影响页面本身） -->
+<link rel="stylesheet" href="assets/logic-tip.css">
+<script src="assets/logic-tip.js" defer></script>
 </body>
 </html>

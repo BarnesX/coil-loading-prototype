@@ -1,0 +1,130 @@
+/* ===================================================================
+   原型逻辑说明 —— 模块标题旁的 hover 说明气泡
+   用法：给模块标题元素加 data-logic="模块ID"，
+        并引入 logic-tip.css + logic-tip.js
+   =================================================================== */
+
+.lt-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:16px;height:16px;
+  margin-left:6px;
+  border-radius:50%;
+  border:1px solid #C9CEDC;
+  background:#fff;
+  color:#8A8F99;
+  font-size:11px;
+  font-weight:600;
+  line-height:1;
+  cursor:help;
+  vertical-align:middle;
+  flex:none;
+  transition:color .15s,border-color .15s,background-color .15s;
+  user-select:none;
+}
+.lt-icon:hover{
+  color:#6D7CF7;
+  border-color:#6D7CF7;
+  background:#F2F0FA;
+}
+
+.lt-pop{
+  position:absolute;
+  z-index:950;
+  width:400px;
+  max-width:calc(100vw - 32px);
+  background:#fff;
+  border:1px solid #E5E7EC;
+  border-radius:8px;
+  box-shadow:0 12px 36px rgba(20,22,30,.18);
+  font-family:"Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:13px;
+  line-height:1.65;
+  color:#22242E;
+  padding:0;
+  display:none;
+  text-align:left;
+  white-space:normal;
+  cursor:default;
+}
+.lt-pop.is-open{display:block;animation:ltPop .14s ease-out;}
+@keyframes ltPop{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+
+.lt-pop-head{
+  padding:11px 14px;
+  border-bottom:1px solid #ECEEF4;
+  font-size:13px;
+  font-weight:600;
+  color:#22242E;
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+.lt-pop-head .lt-tag{
+  font-size:11px;
+  font-weight:400;
+  color:#6D7CF7;
+  background:#F2F0FA;
+  border-radius:3px;
+  padding:1px 6px;
+}
+
+.lt-pop-body{padding:12px 14px;max-height:60vh;overflow:auto;}
+
+.lt-sec + .lt-sec{margin-top:12px;padding-top:12px;border-top:1px dashed #ECEEF4;}
+.lt-sec-title{
+  font-size:12px;
+  font-weight:600;
+  color:#5B5B5B;
+  margin-bottom:6px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.lt-sec-title::before{
+  content:"";
+  width:3px;height:11px;
+  border-radius:2px;
+  background:#6D7CF7;
+}
+.lt-sec.flow .lt-sec-title::before{background:#E8A33D;}
+.lt-sec.rule .lt-sec-title::before{background:#E8615F;}
+
+.lt-list{margin:0;padding-left:16px;color:#5B5B5B;}
+.lt-list li{margin-bottom:4px;}
+.lt-list li:last-child{margin-bottom:0;}
+.lt-list b{color:#22242E;font-weight:600;}
+.lt-list code{
+  font-family:Consolas,Menlo,monospace;
+  font-size:12px;
+  background:#F5F6F9;
+  border:1px solid #ECEEF4;
+  border-radius:3px;
+  padding:0 4px;
+  color:#6D7CF7;
+}
+
+/* 状态流转链 */
+.lt-flow{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  color:#5B5B5B;
+  font-size:12px;
+}
+.lt-flow .lt-node{
+  background:#F5F6F9;
+  border:1px solid #E7E9EF;
+  border-radius:3px;
+  padding:2px 8px;
+  color:#22242E;
+  white-space:nowrap;
+}
+.lt-flow .lt-node.ok{background:#F2F9EC;border-color:#E4F2DA;color:#6ABF4B;}
+.lt-flow .lt-node.warn{background:#FFF7E8;border-color:#FBEBCB;color:#D79A2B;}
+.lt-flow .lt-node.off{background:#F4F5F8;border-color:#E7E9EF;color:#8A8F99;}
+.lt-flow .lt-arrow{color:#A2A7B2;font-size:12px;}
+
+@media print{ .lt-icon,.lt-pop{display:none !important;} }

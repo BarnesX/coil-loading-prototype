@@ -716,7 +716,7 @@
         <section class="module-card">
             <div class="module-header">
                 <div class="header-left">
-                    <span class="module-title">计划列表</span>
+                    <span class="module-title" data-logic="cl-plan">计划列表</span>
                     <div class="stats">
                         <span class="stat-item">计划支数: <span class="stat-number">28</span></span>
                         <span class="stat-item">计划总长: <span class="stat-number">504.96</span> m</span>
@@ -840,7 +840,7 @@
         <section class="module-card">
             <div class="module-header">
                 <div class="header-left">
-                    <span class="module-title">上料材料</span>
+                    <span class="module-title" data-logic="cl-material">上料材料</span>
                 </div>
                 <div class="header-actions">
                     <button class="btn-icon" title="全屏" aria-label="全屏">⛶</button>
@@ -897,7 +897,7 @@
         <section class="module-card">
             <div class="module-header">
                 <div class="header-left">
-                    <span class="module-title">铸管产出</span>
+                    <span class="module-title" data-logic="cl-output">铸管产出</span>
                 </div>
             </div>
 
@@ -1370,5 +1370,9 @@
 <link rel="stylesheet" href="assets/nav.css">
 <script src="assets/prototypes.js"></script>
 <script src="assets/nav.js" defer></script>
+
+<!-- 原型逻辑说明（可选，加载失败不影响页面本身） -->
+<link rel="stylesheet" href="assets/logic-tip.css">
+<script src="assets/logic-tip.js" defer></script>
 </body>
 </html>

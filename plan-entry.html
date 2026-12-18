@@ -232,7 +232,7 @@ table.grid tbody tr.is-selected td{background:var(--brand-soft);}
 
   <!-- ============ 顶部信息栏 ============ -->
   <header class="tabbar">
-    <span class="page-title">计划录入</span>
+    <span class="page-title" data-logic="pe-plan">计划录入</span>
     <div class="tabbar-meta">
       <span>班组：<b>乙班</b></span>
       <i class="sep"></i>
@@ -686,5 +686,9 @@ render();
 <link rel="stylesheet" href="assets/nav.css">
 <script src="assets/prototypes.js"></script>
 <script src="assets/nav.js" defer></script>
+
+<!-- 原型逻辑说明（可选，加载失败不影响页面本身） -->
+<link rel="stylesheet" href="assets/logic-tip.css">
+<script src="assets/logic-tip.js" defer></script>
 </body>
 </html>
