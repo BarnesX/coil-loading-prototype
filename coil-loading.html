@@ -637,6 +637,28 @@
 
         /* ===== 铸管产出 ===== */
         .output-empty { padding: 32px 0; text-align: center; color: #909399; font-size: 13px; }
+
+        /* ===== 计划重量 / 剩余重量 ===== */
+        .plan-row .w-plan, .plan-row .w-left { font-variant-numeric: tabular-nums; }
+        .plan-row .w-left { color: #E8A33D; font-weight: 500; }
+        .plan-row.is-active .w-left { color: #B57A22; }
+        .plan-row .w-left.is-over { color: #F56C6C; font-weight: 600; }
+
+        /* ===== 弹窗超重提醒 ===== */
+        .modal-overweight {
+            display: none;
+            margin-top: 12px;
+            padding: 9px 12px;
+            border-radius: 4px;
+            background-color: #FEF0F0;
+            border: 1px solid #FBC4C4;
+            color: #F56C6C;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .modal-overweight.show { display: block; }
+        .modal-overweight b { font-weight: 600; font-variant-numeric: tabular-nums; }
+        .modal-summary .sum-value.is-over { color: #F56C6C; }
     </style>
 </head>
 <body>
@@ -700,12 +722,14 @@
                             <th class="col-width text-right">焊管直径</th>
                             <th class="col-width text-right">焊管长度</th>
                             <th class="col-blocks text-right">支数</th>
+                            <th class="col-width text-right">计划重量</th>
+                            <th class="col-width text-right">剩余重量</th>
                             <th class="col-status text-left">计划状态</th>
                             <th class="col-action text-center">操作</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr class="plan-row" data-thickness="11.5" data-steel="Q235B" data-plan="20ZK202612160001" data-batch="2612Y01312" data-machine="螺旋焊820-1#机组" data-diameter="Φ1010" data-length="12000" data-count="7" data-status="pending">
+                        <tr class="plan-row" data-thickness="11.5" data-steel="Q235B" data-plan="20ZK202612160001" data-batch="2612Y01312" data-machine="螺旋焊820-1#机组" data-diameter="Φ1010" data-length="12000" data-count="7" data-plan-weight="24.50" data-status="pending">
                             <td class="text-center">1</td>
                             <td class="text-left">螺旋焊820-1#机组</td>
                             <td class="text-left">20ZK202612160001</td>
@@ -715,10 +739,12 @@
                             <td class="text-right">Φ1010</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-right w-plan">24.50</td>
+                            <td class="text-right w-left">24.50</td>
                             <td class="text-left"><span class="status-tag pending">待上料</span></td>
                             <td class="text-center"><span class="table-action-link plan-filter-link">筛选</span></td>
                         </tr>
-                        <tr class="plan-row" data-thickness="14.0" data-steel="Q345B" data-plan="20ZK202612160002" data-batch="2612Y01313" data-machine="螺旋焊1420机组" data-diameter="Φ1420" data-length="12000" data-count="7" data-status="pending">
+                        <tr class="plan-row" data-thickness="14.0" data-steel="Q345B" data-plan="20ZK202612160002" data-batch="2612Y01313" data-machine="螺旋焊1420机组" data-diameter="Φ1420" data-length="12000" data-count="7" data-plan-weight="38.20" data-status="pending">
                             <td class="text-center">2</td>
                             <td class="text-left">螺旋焊1420机组</td>
                             <td class="text-left">20ZK202612160002</td>
@@ -728,10 +754,12 @@
                             <td class="text-right">Φ1420</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-right w-plan">38.20</td>
+                            <td class="text-right w-left">38.20</td>
                             <td class="text-left"><span class="status-tag pending">待上料</span></td>
                             <td class="text-center"><span class="table-action-link plan-filter-link">筛选</span></td>
                         </tr>
-                        <tr class="plan-row" data-thickness="10.0" data-steel="Q235B" data-plan="20ZK202612160003" data-batch="2612Y01314" data-machine="螺旋焊1020机组" data-diameter="Φ1020" data-length="12000" data-count="7" data-status="loading">
+                        <tr class="plan-row" data-thickness="10.0" data-steel="Q235B" data-plan="20ZK202612160003" data-batch="2612Y01314" data-machine="螺旋焊1020机组" data-diameter="Φ1020" data-length="12000" data-count="7" data-plan-weight="21.60" data-status="loading">
                             <td class="text-center">3</td>
                             <td class="text-left">螺旋焊1020机组</td>
                             <td class="text-left">20ZK202612160003</td>
@@ -741,10 +769,12 @@
                             <td class="text-right">Φ1020</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-right w-plan">21.60</td>
+                            <td class="text-right w-left">21.60</td>
                             <td class="text-left"><span class="status-tag loading">上料中</span></td>
                             <td class="text-center"><span class="table-action-link plan-filter-link">筛选</span></td>
                         </tr>
-                        <tr class="plan-row" data-thickness="6.0" data-steel="Q235B" data-plan="20ZK202612160004" data-batch="2612Y01315" data-machine="螺旋焊630-1#机组" data-diameter="Φ630" data-length="12000" data-count="7" data-status="done">
+                        <tr class="plan-row" data-thickness="6.0" data-steel="Q235B" data-plan="20ZK202612160004" data-batch="2612Y01315" data-machine="螺旋焊630-1#机组" data-diameter="Φ630" data-length="12000" data-count="7" data-plan-weight="15.80" data-status="done">
                             <td class="text-center">4</td>
                             <td class="text-left">螺旋焊630-1#机组</td>
                             <td class="text-left">20ZK202612160004</td>
@@ -754,6 +784,8 @@
                             <td class="text-right">Φ630</td>
                             <td class="text-right">12000</td>
                             <td class="text-right">7</td>
+                            <td class="text-right w-plan">15.80</td>
+                            <td class="text-right w-left">15.80</td>
                             <td class="text-left"><span class="status-tag done">已完成</span></td>
                             <td class="text-center"><span class="table-action-link plan-filter-link">筛选</span></td>
                         </tr>
@@ -827,7 +859,7 @@
                     </thead>
                     <tbody>
                         <!-- 第1行 -->
-                        <tr class="load-row" data-index="1" data-thickness="11.5" data-steel="Q235B">
+                        <tr class="load-row" data-index="1" data-weight="22.35" data-thickness="11.5" data-steel="Q235B">
                             <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第1行"></td>
                             <td class="text-center">1</td>
                             <td class="text-left">2612Y01312-04</td>
@@ -846,7 +878,7 @@
                             <td class="text-left">NC2612Y01312-04</td>
                         </tr>
                         <!-- 第2行 -->
-                        <tr class="load-row" data-index="2" data-thickness="11.5" data-steel="Q235B">
+                        <tr class="load-row" data-index="2" data-weight="21.80" data-thickness="11.5" data-steel="Q235B">
                             <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第2行"></td>
                             <td class="text-center">2</td>
                             <td class="text-left">2612Y01312-05</td>
@@ -865,7 +897,7 @@
                             <td class="text-left">NC2612Y01312-05</td>
                         </tr>
                         <!-- 第3行 -->
-                        <tr class="load-row" data-index="3" data-thickness="7.5" data-steel="Q235B">
+                        <tr class="load-row" data-index="3" data-weight="18.60" data-thickness="7.5" data-steel="Q235B">
                             <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第3行"></td>
                             <td class="text-center">3</td>
                             <td class="text-left">2612Y01432-01</td>
@@ -884,7 +916,7 @@
                             <td class="text-left">NC2612Y01432-01</td>
                         </tr>
                         <!-- 第4行 -->
-                        <tr class="load-row" data-index="4" data-thickness="7.5" data-steel="Q235B">
+                        <tr class="load-row" data-index="4" data-weight="19.25" data-thickness="7.5" data-steel="Q235B">
                             <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第4行"></td>
                             <td class="text-center">4</td>
                             <td class="text-left">2612Y04307-01</td>
@@ -903,7 +935,7 @@
                             <td class="text-left">NC2612Y04307-01</td>
                         </tr>
                         <!-- 第5行 -->
-                        <tr class="load-row" data-index="5" data-thickness="7.5" data-steel="Q235B">
+                        <tr class="load-row" data-index="5" data-weight="20.10" data-thickness="7.5" data-steel="Q235B">
                             <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第5行"></td>
                             <td class="text-center">5</td>
                             <td class="text-left">2612Y04314-01</td>
@@ -922,7 +954,7 @@
                             <td class="text-left">NC2612Y04314-01</td>
                         </tr>
                         <!-- 第6行 -->
-                        <tr class="load-row" data-index="6" data-thickness="7.5" data-steel="Q235B">
+                        <tr class="load-row" data-index="6" data-weight="19.75" data-thickness="7.5" data-steel="Q235B">
                             <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第6行"></td>
                             <td class="text-center">6</td>
                             <td class="text-left">2612Y04317-01</td>
@@ -941,7 +973,7 @@
                             <td class="text-left">NC2612Y04317-01</td>
                         </tr>
                         <!-- 第7行 -->
-                        <tr class="load-row" data-index="7" data-thickness="7.5" data-steel="Q235B">
+                        <tr class="load-row" data-index="7" data-weight="18.90" data-thickness="7.5" data-steel="Q235B">
                             <td class="text-center"><input type="checkbox" class="table-checkbox row-checkbox" aria-label="选择第7行"></td>
                             <td class="text-center">7</td>
                             <td class="text-left">2612Y04317-02</td>
@@ -1017,9 +1049,11 @@
                 <div id="batchLoadContent"></div>
             </div>
             <div class="modal-summary" id="batchLoadSummary" style="display:none;">
+                <span>计划剩余重量: <span class="sum-value" id="batchPlanRemain">0.00</span> t</span>
                 <span>本次上料总重量: <span class="sum-value" id="batchLoadTotal">0.00</span> t</span>
                 <span>钢卷余量: <span class="sum-value" id="batchLoadRemaining">0.00</span> t</span>
             </div>
+            <div class="modal-overweight" id="batchOverWeight"></div>
             <div class="modal-footer">
                 <button class="btn btn-default" id="batchLoadCancel">取消</button>
                 <button class="btn btn-primary" id="batchLoadConfirm">确认上料</button>
@@ -1034,12 +1068,14 @@
             /* =========================================================
                当前待上料计划（整页唯一上下文）
                ========================================================= */
-            let activePlan = null;
+            var activePlan = null;
+            var loadedWeight = {};   // 计划号 -> 已上料重量(t)
 
-            const selectAllCheckbox = document.getElementById('selectAllLoad');
-            const rowCheckboxes = function () {
+            var selectAllCheckbox = document.getElementById('selectAllLoad');
+            var rowCheckboxes = function () {
                 return Array.prototype.slice.call(document.querySelectorAll('.row-checkbox'));
             };
+            var r2 = function (n) { return Math.round(n * 100) / 100; };
 
             /* ---------- 全选 / 行选 ---------- */
             if (selectAllCheckbox) {
@@ -1086,29 +1122,46 @@
                 tr.classList.add('is-active');
 
                 activePlan = {
-                    plan:      tr.getAttribute('data-plan'),
-                    batch:     tr.getAttribute('data-batch'),
-                    machine:   tr.getAttribute('data-machine'),
-                    diameter:  tr.getAttribute('data-diameter'),
-                    length:    tr.getAttribute('data-length'),
-                    count:     parseInt(tr.getAttribute('data-count'), 10) || 0,
-                    thickness: tr.getAttribute('data-thickness'),
-                    steel:     tr.getAttribute('data-steel')
+                    plan:       tr.getAttribute('data-plan'),
+                    batch:      tr.getAttribute('data-batch'),
+                    machine:    tr.getAttribute('data-machine'),
+                    diameter:   tr.getAttribute('data-diameter'),
+                    length:     tr.getAttribute('data-length'),
+                    count:      parseInt(tr.getAttribute('data-count'), 10) || 0,
+                    thickness:  tr.getAttribute('data-thickness'),
+                    steel:      tr.getAttribute('data-steel'),
+                    planWeight: parseFloat(tr.getAttribute('data-plan-weight')) || 0
                 };
 
-                /* 计划状态置为「待上料」 */
                 tr.setAttribute('data-status', 'pending');
                 var tag = tr.querySelector('.status-tag');
                 if (tag) { tag.className = 'status-tag pending'; tag.textContent = '待上料'; }
 
-                /* 材料区筛选条件跟随计划 */
                 var t = document.getElementById('invFilterThickness');
                 var st = document.getElementById('invFilterSteel');
                 if (t) t.value = activePlan.thickness;
                 if (st) st.value = activePlan.steel;
 
                 renderContext();
+                renderPlanWeights();
                 renderOutput();
+            }
+
+            /* ---------- 剩余重量 = 计划重量 - 已上料重量 ---------- */
+            function remainOf(planNo, planWeight) {
+                return r2(planWeight - (loadedWeight[planNo] || 0));
+            }
+
+            function renderPlanWeights() {
+                document.querySelectorAll('.plan-row').forEach(function(tr) {
+                    var no = tr.getAttribute('data-plan');
+                    var pw = parseFloat(tr.getAttribute('data-plan-weight')) || 0;
+                    var left = remainOf(no, pw);
+                    var cell = tr.querySelector('.w-left');
+                    if (!cell) return;
+                    cell.textContent = left.toFixed(2);
+                    cell.classList.toggle('is-over', left < 0);
+                });
             }
 
             /* ---------- 上下文条 ---------- */
@@ -1216,10 +1269,11 @@
             var batchLoadContent = document.getElementById('batchLoadContent');
             var batchLoadSummary = document.getElementById('batchLoadSummary');
             var batchLoadTotal = document.getElementById('batchLoadTotal');
+            var batchPlanRemain = document.getElementById('batchPlanRemain');
+            var batchOverWeight = document.getElementById('batchOverWeight');
 
-            function getWeightOfRow(tr) {
-                var idx = parseInt(tr.getAttribute('data-index') || '0', 10);
-                return (20 + idx * 1.5).toFixed(2);
+            function weightOfRow(tr) {
+                return parseFloat(tr.getAttribute('data-weight')) || 0;
             }
 
             function buildBatchLoadTable(rows) {
@@ -1233,7 +1287,7 @@
                     '</tr></thead><tbody>';
                 rows.forEach(function(tr, i) {
                     var cells = tr.querySelectorAll('td');
-                    var weight = getWeightOfRow(tr);
+                    var weight = weightOfRow(tr).toFixed(2);
                     html += '<tr>' +
                         '<td style="text-align:center;">' + (i + 1) + '</td>' +
                         '<td>' + cells[2].textContent.trim() + '</td>' +
@@ -1248,7 +1302,8 @@
                 return html + '</tbody></table>';
             }
 
-            function updateBatchTotal() {
+            /* 本次上料总重量 = Σ(钢卷重量 - 剩余重量) */
+            function currentLoadTotal() {
                 var total = 0, remaining = 0;
                 document.querySelectorAll('.batch-load-weight').forEach(function(inp) {
                     var v = parseFloat(inp.value);
@@ -1258,9 +1313,36 @@
                         remaining += (isNaN(v) ? 0 : v);
                     }
                 });
-                if (batchLoadTotal) batchLoadTotal.textContent = total.toFixed(2);
+                return { total: r2(total), remaining: r2(remaining) };
+            }
+
+            function updateBatchTotal() {
+                var calc = currentLoadTotal();
+                var planLeft = activePlan ? remainOf(activePlan.plan, activePlan.planWeight) : 0;
+
+                if (batchLoadTotal) batchLoadTotal.textContent = calc.total.toFixed(2);
+                if (batchPlanRemain) batchPlanRemain.textContent = planLeft.toFixed(2);
                 var r = document.getElementById('batchLoadRemaining');
-                if (r) r.textContent = remaining.toFixed(2);
+                if (r) r.textContent = calc.remaining.toFixed(2);
+
+                /* 超重校验 */
+                var over = r2(calc.total - planLeft);
+                var isOver = over > 0;
+                if (batchLoadTotal) batchLoadTotal.classList.toggle('is-over', isOver);
+
+                if (batchOverWeight) {
+                    if (isOver) {
+                        batchOverWeight.classList.add('show');
+                        batchOverWeight.innerHTML =
+                            '本次上料总重量 <b>' + calc.total.toFixed(2) + ' t</b> 超出计划剩余重量 ' +
+                            '<b>' + planLeft.toFixed(2) + ' t</b>，超重 <b>' + over.toFixed(2) + ' t</b>。' +
+                            '请减少上料钢卷数量或调整剩余重量后再提交。';
+                    } else {
+                        batchOverWeight.classList.remove('show');
+                        batchOverWeight.innerHTML = '';
+                    }
+                }
+                if (batchLoadConfirm) batchLoadConfirm.disabled = isOver;
             }
 
             function openBatchLoadModal() {
@@ -1278,6 +1360,8 @@
                     document.querySelectorAll('.batch-load-weight').forEach(function(inp) {
                         inp.addEventListener('input', updateBatchTotal);
                     });
+                } else if (batchOverWeight) {
+                    batchOverWeight.classList.remove('show');
                 }
                 batchLoadModal.classList.add('show');
                 batchLoadModal.setAttribute('aria-hidden', 'false');
@@ -1294,10 +1378,26 @@
             if (batchLoadModal) batchLoadModal.addEventListener('click', function(e) {
                 if (e.target === batchLoadModal) closeBatchLoadModal();
             });
-            if (batchLoadConfirm) batchLoadConfirm.addEventListener('click', closeBatchLoadModal);
+
+            /* 确认上料：从计划剩余重量中扣减本次上料总重量 */
+            if (batchLoadConfirm) {
+                batchLoadConfirm.addEventListener('click', function() {
+                    if (batchLoadConfirm.disabled || !activePlan) return;
+                    var calc = currentLoadTotal();
+                    if (calc.total <= 0) { alert('本次上料总重量为 0，请调整剩余重量'); return; }
+
+                    loadedWeight[activePlan.plan] = r2((loadedWeight[activePlan.plan] || 0) + calc.total);
+
+                    renderPlanWeights();
+                    closeBatchLoadModal();
+                    alert('上料成功：计划 ' + activePlan.plan + ' 本次上料 ' + calc.total.toFixed(2) +
+                          ' t，剩余重量 ' + remainOf(activePlan.plan, activePlan.planWeight).toFixed(2) + ' t');
+                });
+            }
 
             /* 初始化 */
             renderContext();
+            renderPlanWeights();
             renderOutput();
         })();
     </script>
